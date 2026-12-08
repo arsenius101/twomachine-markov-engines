@@ -83,5 +83,5 @@ def test_per_state_thresholds():
 
 def test_drift_rule_is_absolute():
     """Decision 2026-12-08: absolute threshold 1e-8 only; the per-state option was removed after the exact-deflation fix
-    showed no gain (failure_policy README §5.1)."""
+    showed no gain (failure_policy README §5)."""
     assert bbsolver.DRIFT_TOL == 1e-8 and not hasattr(bbsolver, "DRIFT_RULE")

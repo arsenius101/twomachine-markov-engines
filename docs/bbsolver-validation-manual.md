@@ -273,7 +273,8 @@ for fluid queues [9, 10]; it is not our invention.
   10⁻¹⁴ and 10⁻¹¹ depending on the family, largest 4.7·10⁻⁸.
 
 *Meaning.* On the inputs that matter in practice there were no alarms. On artificially harsh inputs some digits are
-lost, and the solver says so.
+lost. Some of these blocks are flagged, but not all: the least accurate block that could be checked passes every
+check.
 
 *Limit.* For the blocks the reference could not resolve, only the solver's own checks are available.
 

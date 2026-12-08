@@ -1,23 +1,16 @@
 # Sensitivity of bbsolver's two heuristics: drift threshold and spectral cut
 
-Status: 2026-12-07. Scope: the two choices of bbsolver that are not in Tan & Gershwin (TG,
+Status: 2026-12-08. Scope: the two choices of bbsolver that are not in Tan & Gershwin (TG,
 ORC-381-07) and are not forced by the mathematics: the drift threshold that turns nearly balanced
 states into zero-drift (Z) states, and the spectral cut τ of the dichotomic form. Both are measured
 against the deterministic oracle (`../fd_oracle`). This document is the base of the "heuristics and their
 cost" section of a paper on bbsolver. Every statement is measured here (with the script that produces
 it) or marked *inference*.
 
-**Rerun after the exact-deflation fix (2026-12-08).** `results/` holds the rerun with the repaired solver
-(`../ablation/README.md` §4).
-- At the default threshold 10⁻⁸ the worst error moved from 5.9·10⁻⁹ to 4.1·10⁻⁹ on P and from 7.1·10⁻⁸ to
-  4.2·10⁻⁸ on n̄/N.
-- 10⁻⁸ remains the minimax choice: 10⁻⁹ gives 4.1·10⁻⁹ and 4.5·10⁻⁸.
-- The τ study leads to the same conclusion. Its table, bullets and draft text (§4, §7) give the rerun values.
+All numbers are those of the current solver (stored in `results/`).
 
-Apart from §4 and §7, numbers in the text below are those of the first run.
-
-**Outcome.** The default drift threshold was changed from 10⁻⁶ to 10⁻⁸ (≈ √eps): the worst error over
-the test blocks drops from 4.2·10⁻⁶ to 7.1·10⁻⁸ on n̄/N and from 1.2·10⁻⁷ to 5.9·10⁻⁹ on P. No validation
+**Outcome.** The default drift threshold is 10⁻⁸ (≈ √eps). Against the previous value 10⁻⁶, the worst error over
+the test blocks is 4.2·10⁻⁸ instead of 4.2·10⁻⁶ on n̄/N and 4.1·10⁻⁹ instead of 1.2·10⁻⁷ on P. No validation
 result of the decomposition project changed at the printed precision. The τ rule is kept: inside it the choice of τ
 changes P by at most 1·10⁻¹³, and it prevents the two failures a badly placed cut causes.
 
@@ -51,8 +44,8 @@ Sylvester equation is well conditioned only if no pair of eigenvalues straddles 
 | drift | TG example (N = 17), two-state machines (N = 10), three-state block whose *partial* rates 0.6 / 0.6(1 − δ) are nearly balanced (N = 8), Erlang 3×3 phases (N = 10) | δ = ±10⁻¹ … ±10⁻¹⁴ and 0 (29 values); DRIFT_TOL ∈ {10⁻⁴, 10⁻⁵, 10⁻⁶, 10⁻⁷, 10⁻⁸, 10⁻⁹, 10⁻¹⁰, 10⁻¹², 0} |
 | τ | the 110 blocks of the literal-TG N and size sweeps (N = 1 … 10⁴, S = 4 … 400) | 9 candidate sets (§4) |
 
-1044 + 990 bbsolver runs. To make τ selectable, `solve_block` got an optional argument `tau_candidates`
-(default = the existing rule; the 36 bbsolver tests are unchanged).
+1044 + 990 bbsolver runs. To make τ selectable, `solve_block` has an optional argument `tau_candidates`
+(default = the rule above).
 
 ## 3. Drift threshold
 
@@ -63,8 +56,8 @@ Sylvester equation is well conditioned only if no pair of eigenvalues straddles 
 - left of the threshold (Z treatment): error ≈ c·|δ|, with c ≈ 4.2 for the TG, two-state and Erlang blocks
   (dotted line) and c ≈ 0.08 for the three-state block, where the nearly balanced state is a partial-rate
   state with small probability;
-- right of the threshold (drift kept): error decreasing with |δ|, from 0.3–24 % at |δ| = 10⁻¹⁴ to the oracle's
-  floor (10⁻¹²–10⁻⁹) for |δ| ≳ 10⁻⁷.
+- right of the threshold (drift kept): error decreasing with |δ|, from 0.2–21 % at |δ| = 10⁻¹⁴ to at most 10⁻⁸
+  for |δ| ≥ 10⁻⁷.
 
 ![minimax](results/minimax.png)
 
@@ -72,21 +65,21 @@ Worst error over the 4 blocks × 29 values of δ (from [`results/SUMMARY.md`](re
 
 | DRIFT_TOL | max \|ΔP\| | max \|Δn̄\|/N | max \|Δπ\| | max cond(closure) |
 |---|---|---|---|---|
-| 10⁻⁴ | 3.2·10⁻⁵ | 6.5·10⁻⁴ | 4.7·10⁻⁶ | 6.7·10³ |
-| 10⁻⁵ | 3.2·10⁻⁶ | 6.5·10⁻⁵ | 4.7·10⁻⁷ | 6.7·10⁴ |
-| **10⁻⁶ (former default)** | 1.2·10⁻⁷ | 4.2·10⁻⁶ | 3.7·10⁻⁸ | 5.7·10⁶ |
-| 10⁻⁷ | 3.2·10⁻⁸ | 6.5·10⁻⁷ | 4.7·10⁻⁹ | 6.7·10⁶ |
-| **10⁻⁸ (new default)** | **5.9·10⁻⁹** | **7.1·10⁻⁸** | 1.7·10⁻⁸ | 5.7·10⁸ |
-| 10⁻⁹ | 2.7·10⁻⁸ | 7.1·10⁻⁸ | 1.9·10⁻⁸ | 6.7·10⁹ |
-| 10⁻¹⁰ | 1.0·10⁻⁶ | 1.9·10⁻⁶ | 5.7·10⁻⁷ | 6.7·10¹⁰ |
-| 10⁻¹² | 1.1·10⁻⁵ | 2.6·10⁻⁵ | 1.1·10⁻⁵ | 6.7·10¹² |
-| 0 (TG: exact classification) | 0.26 | 0.24 | 0.096 | 6.8·10¹⁴ |
+| 10⁻⁴ | 3.2·10⁻⁵ | 6.5·10⁻⁴ | 4.7·10⁻⁶ | 2.0·10³ |
+| 10⁻⁵ | 3.2·10⁻⁶ | 6.5·10⁻⁵ | 4.7·10⁻⁷ | 2.0·10⁴ |
+| 10⁻⁶ | 1.2·10⁻⁷ | 4.2·10⁻⁶ | 3.7·10⁻⁸ | 2.5·10⁶ |
+| 10⁻⁷ | 3.2·10⁻⁸ | 6.5·10⁻⁷ | 4.7·10⁻⁹ | 2.5·10⁶ |
+| **10⁻⁸ (default)** | **4.1·10⁻⁹** | **4.2·10⁻⁸** | 1.3·10⁻⁸ | 2.3·10⁸ |
+| 10⁻⁹ | 4.1·10⁻⁹ | 4.5·10⁻⁸ | 4.3·10⁻⁸ | 8.4·10⁸ |
+| 10⁻¹⁰ | 2.2·10⁻⁷ | 4.3·10⁻⁶ | 7.7·10⁻⁷ | 1.9·10¹⁰ |
+| 10⁻¹² | 1.2·10⁻⁵ | 8.2·10⁻⁶ | 1.1·10⁻⁵ | 8.4·10¹¹ |
+| 0 (TG: exact classification) | 0.19 | 0.21 | 0.10 | 1.9·10¹⁴ |
 
-- The minimum is flat between 10⁻⁹ and 10⁻⁸ on n̄/N; 10⁻⁸ is best on P. Choice: **10⁻⁸**.
-- No threshold at all (TG's exact classification) gives errors up to 24 % at |δ| = 10⁻¹⁴: a threshold is
+- The minimum is flat between 10⁻⁹ and 10⁻⁸; 10⁻⁸ is chosen.
+- No threshold at all (TG's exact classification) gives errors up to 21 % at |δ| = 10⁻¹⁴: a threshold is
   necessary, not a convenience. No run raised an exception: the failure is silent unless the diagnostics
-  are read (cond(closure) up to 7·10¹⁴).
-- Which sign of δ fails at zero threshold depends on the block (two-state: δ = −10⁻¹⁴; TG: +10⁻¹⁴).
+  are read (cond(closure) up to 2·10¹⁴).
+- Which sign of δ fails at zero threshold depends on the block (two-state: δ = −10⁻¹⁴; three-state: +10⁻¹⁴).
 
 **The flow gap measures the Z-treatment error.** bbsolver's docstring claimed that the model error of the
 threshold is measured by |TH_up − TH_down|. Over the 142 quasi-Z runs whose error is above the oracle's floor
@@ -101,9 +94,7 @@ the printed precision (5 significant digits). *Inference*: the decomposition cre
 full test suite passes (the test of quasi-Z reporting was moved from δ = 10⁻⁷ to 10⁻⁹).
 
 **Caveat.** The constants of both branches depend on the block (c ≈ 0.08 … 4.2 on the left; the right
-branch scales with λ and with the conditioning of the boundary equations). Four blocks show the crossover
-at 10⁻⁹ … 10⁻⁸; the random set of the stress benchmark should confirm that no block family moves it by orders of
-magnitude. A threshold relative to the transition rates (λ) instead of the processing rates (μ) was not
+branch scales with λ and with the conditioning of the boundary equations). Four blocks show the crossover at 10⁻⁹ … 10⁻⁸; on stiff random blocks it moves (stress benchmark, §4.5). A threshold relative to the transition rates (λ) instead of the processing rates (μ) was not
 tried.
 
 ## 4. Spectral cut τ
@@ -136,13 +127,13 @@ tried.
 
 Shows:
 - the drift threshold is necessary (TG's exact classification loses up to 24 %), its cost has two branches
-  that cross near √eps, and the former default sat on the wrong side of the crossover by two decades;
-- with 10⁻⁸ the threshold contributes at most 7·10⁻⁸ on n̄/N on these blocks, and the flow gap estimates it;
+  that cross near √eps, and the previous value 10⁻⁶ sat on the wrong side of the crossover by two decades;
+- with 10⁻⁸ the threshold contributes at most 4·10⁻⁸ on n̄/N on these blocks, and the flow gap estimates it;
 - the τ rule matters only through its two constraints (interval O(1/N), distance from the spectrum); inside
   them τ is irrelevant.
 
 Does not show:
-- that the crossover stays near √eps for every block family (stress benchmark);
+- that the crossover stays near √eps for every block family (it does not, `../stress` §4.5);
 - a proof of the error constants (*inference* from measurements on 4 + 110 blocks).
 
 ## 6. Reproduce
@@ -158,10 +149,10 @@ python -m pytest tests/test_drift_tau.py           # 9 tests, ~8 s
 > *Heuristics.* Two choices of the solver are not dictated by the method. First, joint states whose drift
 > |μu − μd| does not exceed a threshold are treated as zero-drift states. Without a threshold, as in the exact
 > classification of Tan and Gershwin, a drift δ puts entries of order λ/δ in Λ and the error grows as ε/|δ|:
-> on our test blocks it reached 24 % of the buffer size for |δ| = 10⁻¹⁴. Treating the state as zero-drift
+> on our test blocks it reached 21 % of the buffer size for |δ| = 10⁻¹⁴. Treating the state as zero-drift
 > instead costs about 4|δ| on the normalised mean level. The two errors cross near δ ≈ √ε; with a threshold of
-> 10⁻⁸ the worst error over four blocks and 29 values of δ is 7·10⁻⁸ on n̄/N and 6·10⁻⁹ on the production rate,
-> 60 and 20 times smaller than with 10⁻⁶ (Fig. A). The residual flow imbalance |TH_up − TH_down| estimates this
+> 10⁻⁸ the worst error over four blocks and 29 values of δ is 4·10⁻⁸ on n̄/N and 4·10⁻⁹ on the production rate,
+> 100 and 30 times smaller than with 10⁻⁶ (Fig. A). The residual flow imbalance |TH_up − TH_down| estimates this
 > error (|ΔP| ≤ 0.4 times the imbalance). Second, the spectral cut τ that separates the modes anchored at the two
 > boundaries is chosen in [0.25/N, 2/N], as far as possible from the spectrum of Λ. On 110 blocks every
 > admissible choice gives the same result to 1·10⁻¹³; a cut placed between the two closest eigenvalues instead

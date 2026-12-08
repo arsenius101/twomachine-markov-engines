@@ -1,41 +1,21 @@
 # Random stress benchmark of bbsolver
 
-Status: 2026-12-07. Scope: bbsolver on 12 326 blocks, from random families designed to break it and
+Status: 2026-12-08. Scope: bbsolver on 12 326 blocks, from random families designed to break it and
 from the decomposition of every validation line of the decomposition project (`../README.md`), checked by its own diagnostics on all
 blocks and against the deterministic oracle on a stratified subset. This document is the base
 of the "robustness" section of a paper on bbsolver. Every statement is measured here (with the script that
 produces it) or marked *inference*. All runs use the default drift threshold 10⁻⁸.
 
-**Rerun after the exact-deflation fix (2026-12-08).** `results/` holds the rerun with the repaired solver (exact deflation of
-the conservation zero, equilibrated closure; `../ablation/README.md` §4). Changes against the outcome
-below:
-- **Phase A.**
-  - Clean blocks: 11 323 → 11 826 of 12 326.
-  - Exceptions: 6 → 0.
-  - Worst flow gap: 6.6·10⁻⁶ → 1.2·10⁻⁷.
-  - Worst |mass − 1|: 1.7·10⁻⁶ → 1.9·10⁻¹⁰.
-  - Most negative probability: −5.1·10⁻⁹ → −1.7·10⁻¹².
-- **Phase B, balance family.**
-  - Worst |ΔP|: 1.2·10⁻⁷ → 4.7·10⁻⁸, now on 116 instead of 114 trusted blocks.
-  - The new worst case, block 1792, entered the trusted subset only in this run. Its kept drift is 2.2·10⁻⁷ with
-    rates up to 125, so the kept-drift bound eps·λ/|δ| of the heuristics study is about 10⁻⁷. The old solver was 8·10⁻⁸ further off
-    on it.
-- **Decomposition blocks.** Unchanged (old and new differ by ≤ 5.6·10⁻¹⁴ on P).
-- **Error indicator.** 20·eps·cond now uses the column-equilibrated closure. It bounds |mass − 1| on 12 323 of
-  12 326 blocks; the 3 others (well-conditioned closures) stay below 1.1·10⁻¹².
+All numbers are those of the current solver (stored in `results/`).
 
-Apart from the draft text of §7, numbers in the text below are those of the first run.
-
-**Outcome (first run).**
-- The 2 326 blocks the decomposition actually solves are all clean; on the 179 with a trusted oracle
+**Outcome.**
+- No block is refused. 11 826 of 12 326 raise no benchmark flag; 499 of the other 500 carry a small imaginary residue.
+- The 2 326 blocks the decomposition actually solves raise no flag; on the 179 with a trusted oracle
   |ΔP| ≤ 9.1·10⁻¹¹.
-- On 718 random and decomposition blocks with a trusted oracle, |ΔP| has median ~10⁻¹², p95 ≤ 9·10⁻¹⁰
-  and max 1.2·10⁻⁷, with no run above 10⁻⁶.
-- 6 valid blocks were refused (drift threshold, §4.4); fixed in the failure-policy study (solved to |ΔP| ≤ 10⁻¹⁴).
-- On very stiff random blocks the diagnostics flag a loss of digits; the mass defect stays below
-  20·eps·cond(closure).
-- The drift-threshold crossover of the heuristics study depends on the block: on stiff blocks 10⁻⁶ and 10⁻⁸ are equivalent
-  overall (§4.5).
+- On 720 random and decomposition blocks with a trusted oracle, |ΔP| has median 2·10⁻¹³, p95 ≤ 9·10⁻¹⁰ in every
+  family and max 4.7·10⁻⁸, with no run above 10⁻⁶.
+- The flags do not locate the least accurate blocks: the worst one (4.7·10⁻⁸) raises none (§4.2).
+- The best drift threshold depends on the block: on this family 10⁻⁶ and 10⁻⁸ are comparable (§4.5).
 
 ## 1. Question
 
@@ -82,99 +62,95 @@ Full tables: [`results/SUMMARY.md`](results/SUMMARY.md); data: `results/bbsolver
 
 | family | blocks | clean | exception | flow gap | mass | negative | imag | median / p95 time (ms) |
 |---|---|---|---|---|---|---|---|---|
-| dense | 4 000 | 3 665 | 0 | 0 | 11 | 10 | 329 | 6.5 / 78 |
-| balance | 2 000 | 1 708 | 6 | 34 | 50 | 34 | 248 | 5.9 / 80 |
-| zheavy | 1 500 | 1 359 | 0 | 0 | 2 | 0 | 141 | 5.4 / 47 |
-| erlang | 1 500 | 1 475 | 0 | 0 | 0 | 0 | 25 | 42 / 370 |
-| identical | 1 000 | 790 | 0 | 0 | 6 | 0 | 208 | 5.0 / 81 |
-| **decomposition** | **2 326** | **2 326** | 0 | 0 | 0 | 0 | 0 | 2.2 / 10 |
+| dense | 4 000 | 3 806 | 0 | 0 | 2 | 0 | 194 | 8.0 / 92 |
+| balance | 2 000 | 1 847 | 0 | 1 | 2 | 1 | 152 | 7.4 / 94 |
+| zheavy | 1 500 | 1 402 | 0 | 0 | 0 | 0 | 98 | 6.7 / 58 |
+| erlang | 1 500 | 1 495 | 0 | 0 | 0 | 0 | 5 | 53 / 453 |
+| identical | 1 000 | 950 | 0 | 0 | 0 | 0 | 50 | 6.8 / 113 |
+| **decomposition** | **2 326** | **2 326** | 0 | 0 | 0 | 0 | 0 | 2.2 / 14 |
 
 (A block can carry several flags; no block exceeded cond(closure) = 10¹².)
 
-Over all solved blocks: |TH_up − TH_down| median 3·10⁻¹⁵, max 6.6·10⁻⁶; |mass − 1| median 2·10⁻¹⁵, max
-1.7·10⁻⁶; most negative probability −5.1·10⁻⁹; cond(closure) median 160, max 2.9·10¹¹. The growth exponent
-z⁺N that the literal method would have to evaluate has median 1.8·10³ and max 5·10¹³ (literal-TG study: the literal method
+Over all blocks: |TH_up − TH_down| median 2·10⁻¹⁶, max 1.2·10⁻⁷; |mass − 1| median 9·10⁻¹⁶, max 1.9·10⁻¹⁰;
+most negative probability −1.7·10⁻¹²; cond(closure) median 29, max 4.9·10⁷. The growth exponent z⁺N that the
+literal method would have to evaluate has median 1.8·10³ and max 5·10¹³ (literal-TG study: the literal method
 fails from z⁺N ≈ 36).
 
 **Where the flags come from: stiffness.** The flagged fraction grows with the fastest mode max|Re z(Λ)|:
 
 | max\|Re z(Λ)\| | blocks | imaginary residue > 10⁻¹⁰ | mass or negative flag |
 |---|---|---|---|
-| < 10 | 3 866 | 0.8 % | 0 % |
-| 10 – 10² | 574 | 5.4 % | 0 % |
-| 10² – 10³ | 3 680 | 8.4 % | 0.2 % |
-| 10³ – 10⁴ | 2 733 | 12.5 % | 0.7 % |
-| > 10⁴ | 1 467 | 16.4 % | 5.5 % |
+| < 10 | 3 866 | 0.05 % | 0 % |
+| 10 – 10² | 574 | 1.2 % | 0 % |
+| 10² – 10³ | 3 680 | 4.7 % | 0 % |
+| 10³ – 10⁴ | 2 733 | 6.4 % | 0.04 % |
+| > 10⁴ | 1 473 | 9.8 % | 0.27 % |
 
-Stiffness comes from fast transition rates (up to 10² here) divided by small drifts. The mass defect is
-predicted by the conditioning of the closure system that bbsolver already reports: over the 750 blocks with
-|mass − 1| > 10⁻¹², |mass − 1| / (eps·cond) has median 0.07, p95 0.46, max 20. *Inference*: this gives an
-a-posteriori error indicator, |mass − 1| ≲ 20·eps·cond(closure), to be used by the failure policy (failure-policy study). It does
-not bound the error on P: |ΔP| / (eps·cond) reaches 3.5·10⁴ on the trusted subset.
+Stiffness comes from fast transition rates (up to 10² here) divided by small drifts. The mass defect follows the
+conditioning of the closure system that bbsolver reports: over the 262 blocks with |mass − 1| > 10⁻¹²,
+|mass − 1| / (eps·cond) has median 0.09 and p95 0.45. It exceeds 20 on 3 of the 12 326 blocks, all with a defect
+below 1.2·10⁻¹². *Inference*: 20·eps·cond(closure) is a usable a-posteriori indicator of the mass defect
+(failure-policy study). It does not bound the error on P: |ΔP| / (eps·cond) reaches 6·10⁴ on the trusted subset.
 
-### 4.2 Phase B: bbsolver vs the oracle
+## 4.2 Phase B: bbsolver vs the oracle
 
 ![errors](results/errors.png)
 
 | family | picked | oracle trusted | median \|ΔP\| | p95 | max \|ΔP\| | grids not capped | max \|Δn̄\|/N | max \|Δπ\| |
 |---|---|---|---|---|---|---|---|---|
-| dense | 120 | 117 | 1.7·10⁻¹³ | 5.8·10⁻¹¹ | 1.8·10⁻⁹ | 19 | 2.8·10⁻¹⁰ | 2.1·10⁻⁹ |
-| balance | 120 | 114 | 1.4·10⁻¹² | 5.7·10⁻¹⁰ | 1.2·10⁻⁷ | 15 | 1.7·10⁻¹¹ | 7.6·10⁻¹⁰ |
-| zheavy | 120 | 113 | 2.0·10⁻¹³ | 3.1·10⁻¹¹ | 1.2·10⁻¹⁰ | 28 | 2.9·10⁻⁹ | 7.4·10⁻⁹ |
-| erlang | 120 | 115 | 2.3·10⁻¹⁴ | 2.2·10⁻¹¹ | 1.3·10⁻¹⁰ | 67 | 2.0·10⁻⁹ | 9.7·10⁻⁸ |
-| identical | 120 | 80 | 3.3·10⁻¹² | 8.8·10⁻¹⁰ | 3.8·10⁻⁹ | 23 | 3.6·10⁻¹⁰ | 8.0·10⁻¹⁰ |
+| dense | 120 | 117 | 3.1·10⁻¹⁴ | 8.8·10⁻¹² | 6.0·10⁻¹⁰ | 19 | 2.8·10⁻¹⁰ | 2.1·10⁻⁹ |
+| balance | 120 | 116 | 9.0·10⁻¹⁴ | 6.5·10⁻¹¹ | 4.7·10⁻⁸ | 7 | 3.4·10⁻¹⁰ | 4.9·10⁻¹⁰ |
+| zheavy | 120 | 113 | 8.6·10⁻¹⁴ | 3.1·10⁻¹¹ | 1.2·10⁻¹⁰ | 28 | 2.9·10⁻⁹ | 7.4·10⁻⁹ |
+| erlang | 120 | 115 | 8.9·10⁻¹⁵ | 2.2·10⁻¹¹ | 1.3·10⁻¹⁰ | 67 | 2.0·10⁻⁹ | 9.7·10⁻⁸ |
+| identical | 120 | 80 | 2.8·10⁻¹² | 8.8·10⁻¹⁰ | 3.8·10⁻⁹ | 23 | 3.6·10⁻¹⁰ | 8.0·10⁻¹⁰ |
 | decomposition | 200 | 179 | 2.6·10⁻¹² | 2.4·10⁻¹¹ | 9.1·10⁻¹¹ | 177 | 5.0·10⁻⁹ | 6.7·10⁻⁹ |
 
-- No trusted block has |ΔP| > 10⁻⁶. The 94 blocks without a trusted oracle are stiff blocks that the
-  oracle cannot resolve within its state cap; they are covered by phase A only. A part of the *identical*
-  family is among them (40 of 120).
-- **The flags are informative.** On trusted blocks flagged in phase A, |ΔP| has median 9·10⁻¹² and max
-  1.2·10⁻⁷; on clean blocks median 4·10⁻¹³ and max 3.9·10⁻⁹.
+- No trusted block has |ΔP| > 10⁻⁶. The 80 picked blocks without a trusted oracle are stiff blocks that the
+  oracle cannot resolve within its state cap; they are covered by phase A only. Half of them are in the
+  *identical* family (40 of 120).
+- **A clean block is not a certificate.** On the 30 trusted blocks flagged in phase A, |ΔP| has median
+  1·10⁻¹² and max 5·10⁻¹⁰; the largest error, 4.7·10⁻⁸, is on a block with no flag (balance 1792).
 - The not-capped subset, used for n̄ and π, is biased towards short buffers (all decomposition blocks, few
   dense blocks).
 
-### 4.3 Caution: the oracle on long buffers
+## 4.3 Caution: the oracle on long buffers
 
 With N of thousands and the state cap, the oracle cells are several units wide. Its Richardson estimate on P
-is then at round-off (P converges fast), but n̄ and the marginals are not resolved: up to 2.3·10⁻⁵ on n̄/N and
+is then at round-off (P converges fast), but n̄ and the marginals are not resolved: up to 1.3·10⁻⁵ on n̄/N and
 0.15 on a marginal against bbsolver. Refining the oracle on two such blocks (dense 1182, 3876) reduces the
 difference with every refinement: n̄/N 4.7, 2.4, 1.1·10⁻⁹ and 6.4, 3.4·10⁻⁶; marginal 0.15, 0.12, 0.08. A
 finer grid did not fit in memory. *Inference*: the difference belongs to the oracle (same pattern as literal-TG study §4.6).
 Hence §4.2 compares n̄ and π only on non-capped grids.
 
-### 4.4 Six valid blocks refused
+### 4.4 Blocks with a drift below the threshold only
 
-All 6 exceptions are `BBsolverError: degenerate block`, in the balance family. In each, the only states that
-fill the buffer have a drift below the threshold; treated as Z, they leave Υ empty and bbsolver refuses the
-block ("the buffer can never fill"). The exact model is well defined (the buffer fills at speed ~δ), so these
-are refusals of valid inputs: 6 of 12 326. The message is explicit, nothing is returned silently.
-**Fixed in the failure-policy study** (`validation/bbsolver/failure_policy`): a state is not reclassified as Z when that would empty Υ or
-Δ; the six blocks are now solved to |ΔP| ≤ 10⁻¹⁴ against the oracle.
+In 6 balance blocks the only states that fill the buffer have a drift below the threshold. Treated as Z they would
+leave no filling state, although the exact model is well defined (the buffer fills at speed ~δ). bbsolver keeps
+their exact drift in that case (requalification), and solves them to |ΔP| ≤ 10⁻¹⁴ against the oracle
+(`../failure_policy`, §3).
 
 ### 4.5 The drift threshold on random stiff blocks (heuristics follow-up)
 
-| drift_tol | trusted balance blocks | max \|ΔP\| | p95 \|Δn̄\|/N |
-|---|---|---|---|
-| 10⁻⁶ (former default) | 113 | 1.8·10⁻⁸ | 4.3·10⁻⁷ |
-| 10⁻⁸ (default) | 114 | 1.2·10⁻⁷ | 4.3·10⁻⁷ |
-| 10⁻¹⁰ | 114 | 1.1·10⁻⁵ | 7.7·10⁻⁷ |
+| drift_tol | trusted balance blocks | max \|ΔP\| |
+|---|---|---|
+| 10⁻⁶ | 116 | 1.8·10⁻⁸ |
+| 10⁻⁸ (default) | 116 | 4.7·10⁻⁸ |
+| 10⁻¹⁰ | 116 | 1.5·10⁻⁶ |
 
-Block by block, 10⁻⁸ is better than 10⁻⁶ in 6 blocks, worse in 9, equal in 98. The largest differences are at
-δ between 10⁻⁷ and 5·10⁻⁶: on stiff blocks the kept-drift error is about 200 times larger than on the heuristics study
-blocks, which moves the crossover up (e.g. δ = 8·10⁻⁸: 5.8·10⁻⁷ kept vs 1.3·10⁻¹⁰ as Z). 10⁻¹⁰ is clearly
-worse. **Conclusion**: no absolute threshold is optimal across blocks with different rate scales; 10⁻⁶ and
-10⁻⁸ are equivalent overall on this family (both ≤ 1.2·10⁻⁷ on P), while 10⁻⁸ is much better on the moderate
-blocks of the heuristics study. *Inference* at the time: the natural scale of a drift is λN, suggesting |d_ij| ≤ √eps·λ_ij·N. The failure-policy study tested it
-and rejected it (errors up to 1.3·10⁻³ on long buffers); the per-state rule 10·√eps·λ_ij (without N) is the one
-that holds in-sample and on a hold-out (`../failure_policy/README.md`).
+Block by block, counting differences above a factor 2 (and above 10⁻¹²), 10⁻⁸ is better than 10⁻⁶ on 8 blocks,
+worse on 4 and equivalent on 104. Its worst case is block 1792 (δ = 2.2·10⁻⁷, rates up to 125): 4.7·10⁻⁸ with the
+drift kept, 3.8·10⁻⁹ with the state treated as Z. The kept-drift error eps·λ/|δ| of the heuristics study explains
+its size. **Conclusion**: no absolute threshold is optimal across blocks with different rate scales; 10⁻⁶ and
+10⁻⁸ are both below 5·10⁻⁸ on P here, while 10⁻⁸ is much better on the moderate blocks of the heuristics study.
+A threshold proportional to the exit rate of the state was tested in `../failure_policy` and not adopted.
 
 ### 4.6 Runtime
 
 ![runtime](results/runtime.png)
 
-Median 2–6 ms for S ≤ 144 (42 ms for the Erlang family, S up to 361); maximum 1 s at S = 361. Growth is
-roughly cubic beyond S ≈ 50 (*inference*: dense Schur and solves). The dependence on N is not separated
-here. The decomposition blocks take 2.2 ms median.
+Median 2–8 ms on the families with S ≤ 165 and 53 ms on the Erlang family (S up to 361); slowest block 1.4 s.
+Growth is roughly cubic beyond S ≈ 50 (*inference*: dense Schur and solves). Larger blocks are timed in
+`../large_state`. The dependence on N is not separated here.
 
 ## 5. What this shows, and what it does not
 
@@ -182,11 +158,12 @@ Shows:
 - every block the CG decomposition produced on the validation lines (2 326) is solved cleanly, and on the
   179 checked against the oracle to |ΔP| ≤ 10⁻¹⁰;
 - on random blocks over 6 decades of rates, N from 0.1 to 10⁴ and up to 361 joint states, bbsolver never
-  produced |ΔP| > 10⁻⁶ where the oracle could judge, and its diagnostics flag the blocks where digits are lost;
-- the conditioning of the closure system predicts the mass defect within a factor 20.
+  produced |ΔP| > 10⁻⁶ where the oracle could judge;
+- the conditioning of the closure system bounds the mass defect (factor 20) on all but 3 blocks.
 
 Does not show:
-- accuracy on the 94 stiff blocks the oracle could not resolve (diagnostics only);
+- accuracy on the 80 stiff blocks the oracle could not resolve (diagnostics only);
+- that the diagnostics find every loss of digits (§4.2);
 - anything about a per-state drift threshold (tested in `../failure_policy`, §4.5).
 
 ## 6. Reproduce
@@ -210,8 +187,8 @@ python -m pytest tests/test_stress.py               # 8 tests, a few seconds
 
 ## 8. Follow-up
 
-- Failure policy, using cond(closure) as error indicator and fixing the 6 refusals (§4.4): `../failure_policy`.
-- Per-state drift threshold |d| ≤ √eps·λ·N (§4.5): tested in `../failure_policy` §4, not adopted.
+- Failure policy, using cond(closure) as error indicator: `../failure_policy`.
+- Per-state drift thresholds (§4.5): `../failure_policy` §4.
 - Ablation: `../ablation`.
 - Run time against S, up to 1690 joint states: `../large_state`. The dependence on N is not separated.
 

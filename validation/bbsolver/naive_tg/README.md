@@ -1,15 +1,11 @@
 # Literal TG transcription versus bbsolver
 
-Status: 2026-12-07. Scope: show, with measurements, where the Tan & Gershwin formulas evaluated
+Status: 2026-12-08. Scope: show, with measurements, where the Tan & Gershwin formulas evaluated
 as written lose accuracy or fail, and that bbsolver does not.
 
-**Rerun after the exact-deflation fix (2026-12-08).** `results/` holds the rerun with the repaired solver (exact deflation of
-the conservation zero, equilibrated closure; `../ablation/README.md` §4). bbsolver stays 160/160 ok. Over
-all sweeps the worst error moved from 1.5·10⁻⁹ to 4.1·10⁻⁹ on P and from 7.1·10⁻⁸ to 4.2·10⁻⁸ on n̄/N. Both worst cases
-are the balance block δ = −10⁻⁸ (kept drift at the threshold, cond 3·10⁷), where either value is at the cond·eps
-level. The literal-method columns are unchanged. Numbers in the text below are those of the first run. This document is the base of the
-"why a reformulation is needed" section of a paper on bbsolver. Every statement is measured here
-(with the script that produces it) or marked *inference*.
+All numbers are those of the current solver (stored in `results/`). This document is the base of the
+"why a reformulation is needed" section of a paper on bbsolver. Every statement is measured here (with the script
+that produces it) or marked *inference*.
 
 ## 1. Question
 
@@ -81,9 +77,8 @@ Generated table: [`results/SUMMARY.md`](results/SUMMARY.md); data: `results/{N,s
 | balance | naive-eig / naive-expm | 50 | 27 / 28 | 2 / 3 | 1 / 0 | 20 / 19 |
 
 bbsolver: 160/160 correct. |ΔP| ≤ 7.5·10⁻¹⁰ and |Δn̄|/N ≤ 1.1·10⁻⁸ in the N and size sweeps (up to N = 10⁴
-and S = 400); in the balance sweep |ΔP| ≤ 1.5·10⁻⁹ and |Δn̄|/N ≤ 7.1·10⁻⁸, at the edge of the drift-threshold
-band (§4.5). These are the numbers with the drift threshold chosen in the heuristics study (10⁻⁸); with the former 10⁻⁶ the
-balance sweep gave 4.4·10⁻⁸ and 4.2·10⁻⁶.
+and S = 400); in the balance sweep |ΔP| ≤ 4.1·10⁻⁹ and |Δn̄|/N ≤ 4.2·10⁻⁸, at the edge of the drift-threshold
+band (§4.5).
 
 ### 4.2 Failure mode 1: the growing mode (both variants)
 
@@ -136,25 +131,23 @@ eigenvalue is negative (a fast decaying mode) and the literal method stays accur
 
 The sign asymmetry is the growing-mode mechanism of §4.2 again, not a separate defect. bbsolver is correct
 on both sides; at δ = −10⁻⁶ it solves a Δ state with an eigenvalue of 2.2·10⁵ (`tests/test_naive_tg.py`) to
-|ΔP| = 4·10⁻¹¹: the dichotomic form, not the drift threshold, is what handles the overflow.
+|ΔP| = 6·10⁻¹¹: the dichotomic form, not the drift threshold, is what handles the overflow.
 
 ### 4.5 The price of bbsolver's drift threshold
 
 For |δ| ≤ `DRIFT_TOL` (scaled by the largest rate) bbsolver treats the states as Z. This is a model change,
-and it is measured: |Δn̄|/N ≈ 4.2·|δ| on both blocks and |ΔP| ≈ 0.01–0.04·|δ|. With the former threshold
-10⁻⁶ this was the largest error of bbsolver in all the literal-TG study runs (4.2·10⁻⁶ on n̄/N at |δ| = 10⁻⁶), and in that
-band, for δ > 0, the literal method was *more* accurate (10⁻¹¹). The heuristics study (`../drift_tau`) measured the
-competing error of keeping tiny drifts (≈ eps/|δ|) and moved the threshold to 10⁻⁸ ≈ √eps; the balance sweep now
-gives at most 7.1·10⁻⁸ on n̄/N and 1.5·10⁻⁹ on P, both at |δ| = 10⁻⁸ (the edge of the band).
+and it is measured: |Δn̄|/N ≈ 4.2·|δ| on both blocks and |ΔP| ≈ 0.04–0.05·|δ| (`../drift_tau`). The heuristics
+study weighs it against the error of keeping tiny drifts (≈ eps/|δ|) and sets the threshold at 10⁻⁸ ≈ √eps; the
+balance sweep gives at most 4.2·10⁻⁸ on n̄/N and 4.1·10⁻⁹ on P, both at |δ| = 10⁻⁸ (the edge of the band).
 
 ### 4.6 Two cautions on the reference
 
 1. **Per-state boundary probabilities are discontinuous at δ = 0.** In TG a state with drift δ ≠ 0 has
    p0 = 0 (or pN = 0) exactly; its mass lives in a layer of width ~|δ|/λ inside the buffer. At δ = 0 the
    state is in Z and the same mass is counted in p0. The oracle, with cells wider than the layer, puts it in
-   the boundary cell. Hence differences up to 0.3 on single p0/pN entries for 10⁻⁸ ≤ |δ| ≤ 10⁻⁴, while the
-   marginal state probabilities π_u, π_d (boundary + interior) agree to 1.3·10⁻⁸ over the whole balance sweep
-   (6·10⁻¹¹ away from the threshold edge). The comparison therefore
+   the boundary cell. Hence differences up to 0.3 on single p0/pN entries for 10⁻⁸ ≤ |δ| ≤ 10⁻⁵, while the
+   marginal state probabilities π_u, π_d (boundary + interior) agree to 9·10⁻⁹ over the whole balance sweep
+   (3·10⁻¹⁰ away from the threshold edge). The comparison therefore
    uses P, n̄ and the marginals; p0, pN per state are reported but not used as a criterion near Z.
 2. **Large N.** With the state cap, the oracle grid is coarse for N ≥ 3000 (h up to 0.5). Marginals then
    differ by up to 3·10⁻⁷ (three-state block, N = 10⁴). Refining the oracle reduces this by ~7× per halving of h
@@ -168,7 +161,7 @@ Shows:
   (§4.3);
 - robust matrix functions (expm, Van Loan) cure the defective case but not the growth;
 - bbsolver is correct on all 160 blocks, including N = 10⁴, S = 400, δ = ±10⁻¹²; its largest error,
-  7.1·10⁻⁸ on n̄/N at |δ| = 10⁻⁸, comes from the drift threshold (after the heuristics study).
+  4.2·10⁻⁸ on n̄/N at |δ| = 10⁻⁸, comes from the drift threshold.
 
 Does not show:
 - that *every* direct implementation fails: a careful implementer could rescale the unknowns (w_k e^{z_k N}
@@ -199,7 +192,7 @@ python -m pytest tests/test_naive_tg.py           # 11 tests, < 1 s
 > at the full-buffer boundary, not more accurate matrix functions. With equal capacities the eigendecomposition
 > variant also returned a production rate wrong by 1.6·10⁻⁴ with exact mass and flow balance, an error that
 > internal checks cannot reveal. The proposed solver was correct on all blocks (|ΔP| ≤ 7.5·10⁻¹⁰ up to
-> N = 10⁴ and 400 joint states); its largest error, 7.1·10⁻⁸ on the normalised mean level for relative capacity
+> N = 10⁴ and 400 joint states); its largest error, 4.2·10⁻⁸ on the normalised mean level for relative capacity
 > differences of 10⁻⁸, comes from treating nearly balanced states as zero-drift states, with a threshold chosen to
 > balance this error against the loss of accuracy of very small drifts (Section W).
 

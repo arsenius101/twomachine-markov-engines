@@ -135,7 +135,7 @@ mode by a relative amount of order z₀N. n̄ = ∫x f weights the linear mode w
   the cut discarded part of the normalisation on balance/1323.
 - *Repair and reporting.* Columns are equilibrated before `lstsq`. `cond_sys` reports the condition of the solved
   system. 20·eps·cond_sys bounds |mass − 1| on 12 323 of 12 326 stress blocks; the other three stay below
-  1.1·10⁻¹².
+  1.2·10⁻¹².
 - *What the closure choice no longer changes.* With the deflated basis, least squares, TG's square system and least
   squares plus eq. (44) agree on every ablation set. The closure choice no longer matters for accuracy.
 
@@ -147,7 +147,7 @@ A joint state with |d_s| ≤ 10⁻⁸·max(1, μ) is put in Z. Two errors compet
   1792: δ = 2.2·10⁻⁷, λ ≤ 125, |ΔP| = 4.7·10⁻⁸).
 
 The crossover sits near |δ| ≈ √(eps·λ/c); 10⁻⁸ ≈ √eps is the minimax choice on the heuristics-study blocks. A per-state threshold
-proportional to λ was removed on 2026-12-08: after the exact-deflation fix it gave no gain (failure_policy README §5.1). Without the
+proportional to λ was removed on 2026-12-08: after the exact-deflation fix it gave no gain (failure_policy README §5). Without the
 threshold the kept-drift error is mostly silent after the exact-deflation fix (ablation: 38 of 78 failures on balance blocks pass every
 diagnostic), so the threshold is needed for accuracy, not only for stability.
 
