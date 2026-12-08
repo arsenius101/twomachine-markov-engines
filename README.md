@@ -9,5 +9,13 @@ manufacturing lines and networks:
 - `trsolver.py`: Tolio & Ratti two-machine line with generalised thresholds (Tolio & Ratti 2018, IJPR,
   doi 10.1080/00207543.2017.1420922).
 
-Status: private, work in progress (task T16: port of the bbsolver numerics to the threshold model).
+Status: private, work in progress.
+
+- Task T16 (done): the bbsolver numerics ported to the threshold model, see `docs/T16-trsolver.md`.
+  Exact zeros of each range deflated (one per closed class of the interior chain), drift threshold 1e-8 with
+  requalification, null-vector closure with mass-aware column scales. At zero mean drift with thresholds
+  (identical machines, TR's shared-repairman example), n̄ is exact to 1.7e-10 N, where the solver as received
+  was off by up to 4.7e-4 N and refused valid models.
+- `numerics.py`: shared numerics (conservation vectors, deflated dichotomic modes).
+- `validation/closure_comparison.py`: the closures compared on exact references.
 Requirements: Python >= 3.11, NumPy, SciPy; tests with pytest (`python -m pytest`).

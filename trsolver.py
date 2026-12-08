@@ -53,7 +53,10 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.linalg import expm, schur, solve_sylvester
 
-DRIFT_TOL = 1e-6        # |nu| <= DRIFT_TOL * scale -> zero drift (as bbsolver.DRIFT_TOL)
+from numerics import conservation_vectors, deflated_modes
+
+DRIFT_TOL = 1e-8        # |nu| <= DRIFT_TOL * scale -> zero drift (as bbsolver.DRIFT_TOL after its T7;
+                        # was 1e-6 here; T16)
 SMALL_GAMMA = 1e-10     # |Gamma| * width below this: integrals by series
 XI_COND_MAX = 1e10      # eigenvector matrix worse than this: dependent eigenvectors
 XI_COND_WARN = 1e6      # method 'eig': warn above this (nbar error ~ cond * eps, measured, stress tests)
@@ -65,6 +68,21 @@ NEG_TOL = 1e-9
 
 class TRSolverError(ValueError):
     pass
+
+
+def classify_drift(nu_raw, tol):
+    """Drift of each joint state with the zero-drift threshold (|nu| <= tol -> 0) and the requalification rule
+    of bbsolver (its task T9, inference): if no state of the range fills the buffer (or none drains it) while
+    nearly balanced states of that sign exist, those states keep their exact drift. Without it a tiny drift
+    zeroed by the threshold can make the buffer unable to rise at all and the boundary chain closed."""
+    nu_raw = np.asarray(nu_raw, float)
+    z = np.abs(nu_raw) <= tol
+    nu = np.where(z, 0.0, nu_raw)
+    if not np.any(nu > 0) and np.any(z & (nu_raw > 0)):
+        nu = np.where(z & (nu_raw > 0), nu_raw, nu)
+    if not np.any(nu < 0) and np.any(z & (nu_raw < 0)):
+        nu = np.where(z & (nu_raw < 0), nu_raw, nu)
+    return nu
 
 
 @dataclass
@@ -92,13 +110,11 @@ class TRLayout:
         self.tol = drift_tol * scale
         self.nu, self.up, self.dn, self.zero = [], [], [], []
         for r in ranges:
-            nu = np.asarray(r.u, float) - np.asarray(r.d, float)
-            z = np.abs(nu) <= self.tol
-            nu = np.where(z, 0.0, nu)
+            nu = classify_drift(np.asarray(r.u, float) - np.asarray(r.d, float), self.tol)
             self.nu.append(nu)
             self.up.append(np.where(nu > 0)[0])
             self.dn.append(np.where(nu < 0)[0])
-            self.zero.append(np.where(z)[0])
+            self.zero.append(np.where(nu == 0)[0])
         self.theta_hi = [np.asarray(t, float).ravel() for t in theta_hi]
         self.theta_lo = [np.asarray(t, float).ravel() for t in theta_lo]
         self.lam, self.lam_list = {}, []
@@ -217,7 +233,7 @@ class _RangeSol:
                     Integrals by Van Loan (no inverse of T11 / T22, valid at zero eigenvalues).
     """
 
-    def __init__(self, r: TRRange, nu, up, dn, zero, method="schur"):
+    def __init__(self, r: TRRange, nu, up, dn, zero, method="schur", legacy_basis=False):
         n = len(nu)
         self.r, self.nu, self.method = r, nu, method
         self.psi = np.concatenate([up, dn]).astype(int)
@@ -273,14 +289,21 @@ class _RangeSol:
             return
         if method != "schur":
             raise TRSolverError(f"unknown interior method {method!r}")
-        g = np.linalg.eigvals(L)
-        cands = np.linspace(0.25 / w, 2.0 / w, 50)
-        tau = cands[int(np.argmax([np.min(np.abs(g.real - t)) for t in cands]))]
-        Ts, Qs, k = schur(L.astype(complex), output="complex", sort=lambda z: z.real <= tau)
-        T11, T12, T22 = Ts[:k, :k], Ts[:k, k:], Ts[k:, k:]
-        X = solve_sylvester(T11, -T22, -T12) if 0 < k < m else np.zeros((k, m - k), complex)
-        W1 = Qs[:, :k]
-        W2 = Qs[:, :k] @ X + Qs[:, k:]
+        Ucons = np.zeros((0, m)) if legacy_basis else conservation_vectors(r.Q, nu, P)
+        self.n_conservation, self.conservation_residual = len(Ucons), float("nan")
+        if len(Ucons):
+            # T16: the exact zeros of L (one per closed class of the interior chain) deflated before Schur
+            W1, W2, T11, T22, k, tau, g, res, _ = deflated_modes(L, Ucons, w)
+            self.conservation_residual = res
+        else:                                          # legacy (before T16): Schur of the whole L
+            g = np.linalg.eigvals(L)
+            cands = np.linspace(0.25 / w, 2.0 / w, 50)
+            tau = cands[int(np.argmax([np.min(np.abs(g.real - t)) for t in cands]))]
+            Ts, Qs, k = schur(L.astype(complex), output="complex", sort=lambda z: z.real <= tau)
+            T11, T12, T22 = Ts[:k, :k], Ts[:k, k:], Ts[k:, k:]
+            X = solve_sylvester(T11, -T22, -T12) if 0 < k < m else np.zeros((k, m - k), complex)
+            W1 = Qs[:, :k]
+            W2 = Qs[:, :k] @ X + Qs[:, k:]
         E1 = expm(T11 * w) if k else np.zeros((0, 0), complex)
         E2 = expm(-T22 * w) if k < m else np.zeros((0, 0), complex)
         self._F = {"-": full(np.hstack([W1, W2 @ E2])), "+": full(np.hstack([W1 @ E1, W2]))}
@@ -316,12 +339,172 @@ def _check(model: TRModel, lay: TRLayout):
     return W, V, T, O
 
 
-def solve_tr(model: TRModel, *, method: str = "schur", warn: bool = True) -> TRSolution:
+def _mass_row(B1, G_L, rs, off, nC):
+    """Contribution of each constant to the total probability (TR Sec. 2.4.3, normalisation equation)."""
+    nrow = np.zeros(nC, complex)
+    for h, s in enumerate(rs):
+        nrow[off[h]:off[h] + len(s.psi)] = s.Int.sum(axis=0)
+    return nrow + (B1 @ G_L).sum(axis=0)
+
+
+def _closure_app1(B3, B1, G_L, rs, off, nC):
+    """TR App. 1 Steps 3-7 as in trsolver before T16 (legacy): remove the first row of B3, fix the constant of
+    largest modulus in the SVD null vector (inference), solve, normalise."""
+    U, sv, Vh = np.linalg.svd(B3)
+    s_max = sv[0] if len(sv) and sv[0] > 0 else 1.0
+    null_ratio = sv[-1] / s_max if len(sv) else 0.0
+    gap_ratio = sv[-2] / s_max if len(sv) > 1 else 1.0
+    if null_ratio > NULL_RATIO_MAX:
+        raise TRSolverError(f"threshold equations have no non-trivial solution "
+                            f"(smallest singular value ratio {null_ratio:.3e})")
+    if gap_ratio < GAP_RATIO_MIN:
+        raise TRSolverError(f"solution not unique (second singular value ratio {gap_ratio:.3e}): "
+                            f"reducible model?")
+    null = Vh[-1].conj()
+    jstar = int(np.argmax(np.abs(null)))
+    keep = [c for c in range(nC) if c != jstar]
+    B3r = B3[1:]                                    # Step 3: remove the first row
+    C = np.zeros(nC, complex)
+    C[jstar] = 1.0                                  # Step 4
+    if nC > 1:
+        C[keep] = np.linalg.solve(B3r[:, keep], -B3r[:, jstar])
+    removed_res = abs(B3[0] @ C) / max(1.0, float(np.max(np.abs(B3[0]))) * float(np.max(np.abs(C))))
+    pi = B1 @ (G_L @ C)                             # Step 6
+    norm = (_mass_row(B1, G_L, rs, off, nC) @ C)
+    return C / norm, pi / norm, null_ratio, gap_ratio, float(removed_res), float("nan")
+
+
+def _closure_lstsq(B3, B1, G_L, rs, off, nC):
+    """Ablation V2 (the closure of bbsolver after its T15): the threshold equations B3 C = 0 (one exact
+    dependency, TR p. 10) and the normalisation (TR Sec. 2.4.3) in one system, rows normalised, columns
+    equilibrated, least squares. Equilibration matters because the SVD rank cut is not invariant to the scale of
+    the constants (a boundary-layer mode has a tiny column and a huge constant); the normalisation row keeps every
+    column away from zero (a column of B3 alone can vanish in exact arithmetic).
+    Returns C, pi, null_ratio and gap_ratio of the equilibrated B3, the residual and cond of the solved system."""
+    nrow = _mass_row(B1, G_L, rs, off, nC)
+    rn = np.linalg.norm(B3, axis=1)
+    rn[rn == 0] = 1.0
+    nn = np.linalg.norm(nrow)
+    if nn == 0:
+        raise TRSolverError("the constants carry no probability mass")
+    A = np.vstack([B3 / rn[:, None], nrow / nn])
+    b = np.zeros(A.shape[0], complex)
+    b[-1] = 1.0 / nn
+    cs = np.linalg.norm(A, axis=0)
+    cs[cs == 0] = 1.0
+    As = A / cs
+    sv_all = np.linalg.svd(As, compute_uv=False)
+    cond = float(sv_all[0] / sv_all[-1]) if sv_all[-1] > 0 else np.inf
+    if sv_all[-1] < GAP_RATIO_MIN * sv_all[0]:
+        raise TRSolverError(f"solution not unique (closure condition number {cond:.3e}): reducible model?")
+    sv3 = np.linalg.svd(As[:-1], compute_uv=False)
+    null_ratio = float(sv3[-1] / sv3[0]) if len(sv3) and sv3[0] > 0 else 0.0
+    gap_ratio = float(sv3[-2] / sv3[0]) if len(sv3) > 1 and sv3[0] > 0 else 1.0
+    if len(sv3) >= nC and null_ratio > NULL_RATIO_MAX:
+        raise TRSolverError(f"threshold equations have no non-trivial solution "
+                            f"(smallest singular value ratio {null_ratio:.3e})")
+    y = np.linalg.lstsq(As, b, rcond=None)[0]
+    res = float(np.max(np.abs(As @ y - b)) * nn)
+    C = y / cs
+    pi = B1 @ (G_L @ C)
+    norm = nrow @ C
+    return C / norm, pi / norm, null_ratio, gap_ratio, res, cond
+
+
+def _equilibrated(B3, floor=None):
+    """Column scales of B3 (norms), with columns below floor * max norm left unscaled relative to that floor
+    (a column that is zero in exact arithmetic must not be blown up to O(1))."""
+    cs = np.linalg.norm(B3, axis=0)
+    top = cs.max() if len(cs) else 1.0
+    f = np.finfo(float).eps * 1e3 if floor is None else floor
+    return np.maximum(cs, f * top) if top > 0 else np.ones_like(cs)
+
+
+def _closure_app1_eq(B3, B1, G_L, rs, off, nC):
+    """Ablation V1: App. 1 Steps 3-7 on the column-equilibrated B3 (columns scaled by their own norm, floored).
+    Accurate at zero mean drift with thresholds, but refuses blocks where a column of B3 vanishes in exact
+    arithmetic (T16 comparison, docs/T16-trsolver.md)."""
+    cs = _equilibrated(B3)
+    Bs = B3 / cs
+    U, sv, Vh = np.linalg.svd(Bs)
+    null_ratio = sv[-1] / sv[0]
+    gap_ratio = sv[-2] / sv[0] if len(sv) > 1 else 1.0
+    if null_ratio > NULL_RATIO_MAX:
+        raise TRSolverError(f"threshold equations have no non-trivial solution ({null_ratio:.3e})")
+    if gap_ratio < GAP_RATIO_MIN:
+        raise TRSolverError(f"solution not unique (second singular value ratio {gap_ratio:.3e})")
+    jstar = int(np.argmax(np.abs(Vh[-1])))
+    keep = [c_ for c_ in range(nC) if c_ != jstar]
+    C = np.zeros(nC, complex); C[jstar] = 1.0
+    if nC > 1:
+        C[keep] = np.linalg.solve(Bs[1:][:, keep], -Bs[1:][:, jstar])
+    res = abs(Bs[0] @ C) / max(1.0, float(np.max(np.abs(C))))
+    C = C / cs
+    pi = B1 @ (G_L @ C)
+    norm = _mass_row(B1, G_L, rs, off, nC) @ C
+    return C / norm, pi / norm, null_ratio, gap_ratio, float(res), float(sv[0] / sv[-2])
+
+
+def _closure_null(B3, B1, G_L, rs, off, nC):
+    """Ablation V3: null vector of the column-equilibrated B3 (own norms, floored) by SVD, then normalisation.
+    Same refusals as V1 (T16 comparison)."""
+    cs = _equilibrated(B3)
+    Bs = B3 / cs
+    U, sv, Vh = np.linalg.svd(Bs)
+    null_ratio = sv[-1] / sv[0]
+    gap_ratio = sv[-2] / sv[0] if len(sv) > 1 else 1.0
+    if null_ratio > NULL_RATIO_MAX:
+        raise TRSolverError(f"threshold equations have no non-trivial solution ({null_ratio:.3e})")
+    if gap_ratio < GAP_RATIO_MIN:
+        raise TRSolverError(f"solution not unique (second singular value ratio {gap_ratio:.3e})")
+    C = Vh[-1].conj() / cs
+    pi = B1 @ (G_L @ C)
+    norm = _mass_row(B1, G_L, rs, off, nC) @ C
+    return C / norm, pi / norm, null_ratio, gap_ratio, float(sv[-1] / sv[0]), float(sv[0] / sv[-2])
+
+
+def _closure_null_mass(B3, B1, G_L, rs, off, nC):
+    """Default closure (T16, inference). TR App. 1 fixes one constant and solves the threshold equations with one
+    row removed; here the null vector of B3 (one exact dependency, TR p. 10) is taken from the SVD of B3 / cs and
+    then normalised (TR Sec. 2.4.3). Column scales cs_c = max(|B3_c|, (max|B3| / max|m|) |m_c|), m = mass of each
+    constant: a column that is zero in B3 in exact arithmetic but carries mass (a mode that satisfies the
+    threshold equations by itself) keeps its mass scale, while a column small in both (a boundary-layer mode of a
+    tiny kept drift) is equilibrated. Measured against the other closures in docs/T16-trsolver.md."""
+    m = np.abs(_mass_row(B1, G_L, rs, off, nC))
+    nb = np.linalg.norm(B3, axis=0)
+    cs = np.maximum(nb, (nb.max() / max(m.max(), np.finfo(float).tiny)) * m)
+    cs[cs == 0] = 1.0
+    Bs = B3 / cs
+    U, sv, Vh = np.linalg.svd(Bs)
+    null_ratio = sv[-1] / sv[0]
+    gap_ratio = sv[-2] / sv[0] if len(sv) > 1 else 1.0
+    if null_ratio > NULL_RATIO_MAX:
+        raise TRSolverError(f"threshold equations have no non-trivial solution ({null_ratio:.3e})")
+    if gap_ratio < GAP_RATIO_MIN:
+        raise TRSolverError(f"solution not unique (second singular value ratio {gap_ratio:.3e})")
+    C = Vh[-1].conj() / cs
+    pi = B1 @ (G_L @ C)
+    norm = _mass_row(B1, G_L, rs, off, nC) @ C
+    return C / norm, pi / norm, null_ratio, gap_ratio, float(sv[-1] / sv[0]), float(sv[0] / sv[-2])
+
+
+CLOSURES = {"lstsq": "_closure_lstsq", "app1_eq": "_closure_app1_eq", "null": "_closure_null",
+            "null_mass": "_closure_null_mass"}
+
+
+def solve_tr(model: TRModel, *, method: str = "schur", legacy_basis: bool = False,
+             warn: bool = True, closure: str = "null_mass") -> TRSolution:
     """Solve the TR model (Secs. 2.4.1-2.4.3, App. 1). `method` selects the interior solution of
-    each range (see _RangeSol): "schur" (default, v5 numerics) or "eig" (TR p. 8 / App. 1)."""
+    each range (see _RangeSol): "schur" (default) or "eig" (TR p. 8 / App. 1).
+
+    T16 (inference, from bbsolver T15): with method "schur" the exact zeros of each range's L are deflated
+    (numerics.deflated_modes) and the closure is `closure` (default "null_mass", see _closure_null_mass;
+    "lstsq", "app1_eq", "null" are the ablation variants). legacy_basis=True gives the solver before T16:
+    Schur of the whole L and the App. 1 closure (to be combined with drift_tol=1e-6 in the builders for the
+    old classification; the requalification rule of classify_drift is always applied)."""
     lay = model.layout
     W, V, T, O = _check(model, lay)
-    rs = [_RangeSol(r, lay.nu[h], lay.up[h], lay.dn[h], lay.zero[h], method)
+    rs = [_RangeSol(r, lay.nu[h], lay.up[h], lay.dn[h], lay.zero[h], method, legacy_basis)
           for h, r in enumerate(model.ranges)]
     off, k = [], 0
     for s in rs:
@@ -350,29 +533,11 @@ def solve_tr(model: TRModel, *, method: str = "schur", warn: bool = True) -> TRS
         B1 = np.zeros((0, lay.nL))
     B2 = W.T + T.T @ B1
     B3 = G_O - B2 @ G_L
-    # App. 1 Steps 3-5 (with the SVD diagnostics)
-    U, sv, Vh = np.linalg.svd(B3)
-    s_max = sv[0] if len(sv) and sv[0] > 0 else 1.0
-    null_ratio = sv[-1] / s_max if len(sv) else 0.0
-    gap_ratio = sv[-2] / s_max if len(sv) > 1 else 1.0
-    if null_ratio > NULL_RATIO_MAX:
-        raise TRSolverError(f"threshold equations have no non-trivial solution "
-                            f"(smallest singular value ratio {null_ratio:.3e})")
-    if gap_ratio < GAP_RATIO_MIN:
-        raise TRSolverError(f"solution not unique (second singular value ratio {gap_ratio:.3e}): "
-                            f"reducible model?")
-    null = Vh[-1].conj()
-    jstar = int(np.argmax(np.abs(null)))
-    keep = [c for c in range(nC) if c != jstar]
-    B3r = B3[1:]                                    # Step 3: remove the first row
-    C = np.zeros(nC, complex)
-    C[jstar] = 1.0                                  # Step 4
-    if nC > 1:
-        C[keep] = np.linalg.solve(B3r[:, keep], -B3r[:, jstar])
-    removed_res = abs(B3[0] @ C) / max(1.0, float(np.max(np.abs(B3[0]))) * float(np.max(np.abs(C))))
-    pi = B1 @ (G_L @ C)                             # Step 6
-    norm = sum(np.sum(s.Int @ C[off[h]:off[h] + len(s.psi)]) for h, s in enumerate(rs)) + np.sum(pi)
-    C, pi = C / norm, pi / norm                     # Step 7
+    if legacy_basis:
+        C, pi, null_ratio, gap_ratio, removed_res, cond_closure = _closure_app1(B3, B1, G_L, rs, off, nC)
+    else:
+        C, pi, null_ratio, gap_ratio, removed_res, cond_closure = globals()[CLOSURES[closure]](
+            B3, B1, G_L, rs, off, nC)
     # performance
     p_int, TH_u, TH_d, nbar, imag = [], 0.0, 0.0, 0.0, 0.0
     for h, s in enumerate(rs):
@@ -405,9 +570,13 @@ def solve_tr(model: TRModel, *, method: str = "schur", warn: bool = True) -> TRS
     mass = sum(p.sum() for p in p_int) + float(pi.sum())
     neg = min([float(p.min()) for p in p_int + [pi] if len(p)] + [0.0])
     diag = dict(null_ratio=null_ratio, gap_ratio=gap_ratio, removed_row_residual=float(removed_res),
+                cond_closure=cond_closure,
                 imag=imag, mass_error=abs(mass - 1.0), min_prob=neg,
                 balance=abs(TH_u - TH_d + jump), xi_cond=max(s.cond for s in rs), n_constants=nC,
-                method=method)
+                method=method, legacy_basis=legacy_basis,
+                conservation_residual=float(np.nanmax([getattr(s, "conservation_residual", np.nan)
+                                                        for s in rs] + [0.0])),
+                n_conservation=[getattr(s, "n_conservation", 0) for s in rs])
     if warn:
         if method == "eig" and diag["xi_cond"] > XI_COND_WARN:
             warnings.warn(f"TR: eigenvector condition number {diag['xi_cond']:.2e} (near-defective "
@@ -517,8 +686,7 @@ def _standard_upper(lay, W, V, T, O, h, m2):
 
 
 def _theta_sizes(m2, tol, lower=True, upper=True):
-    nu = m2.u - m2.d
-    nu = np.where(np.abs(nu) <= tol, 0.0, nu)
+    nu = classify_drift(m2.u - m2.d, tol)
     return (int(np.sum(nu <= 0)) if lower else 0), (int(np.sum(nu >= 0)) if upper else 0)
 
 
@@ -610,8 +778,7 @@ def restart_model(mu_u, lam_u, mu_d, lam_d, N, h, *, drift_tol=DRIFT_TOL) -> TRM
     Q2 = np.zeros((2 * n, 2 * n))
     Q2[:n, :n], Q2[n:, n:] = m2.Q, Q_off
     r2 = TRRange(float(h), float(N), np.concatenate([m2.u, np.zeros(n)]), np.concatenate([m2.d, m2.d]), Q2)
-    nu_on = m2.u - m2.d
-    nu_on = np.where(np.abs(nu_on) <= tol, 0.0, nu_on)
+    nu_on = classify_drift(m2.u - m2.d, tol)
     zero_on = [k for k in range(n) if nu_on[k] == 0]
     pos_h = {k: j for j, k in enumerate(zero_on)}
     stuck_N = [k for k in range(n) if m2.d[k] <= tol]
@@ -662,3 +829,73 @@ def restart_model(mu_u, lam_u, mu_d, lam_d, N, h, *, drift_tol=DRIFT_TOL) -> TRM
             else:
                 rowT[lay.omg[(1, "+", n + k2)]] += r
     return TRModel([r1, r2], th_hi, th_lo, W, V, T, O, drift_tol)
+
+
+def shared_repairman_model(N, t, p_u, r_u, mu_u, p_d, r_d, mu_d, *, drift_tol=DRIFT_TOL) -> TRModel:
+    """Shared repairman (TR Sec. 3.2): two machines with states O (up) / F (failed), one repairman. When both
+    are failed, the upstream machine is repaired if the level is below the threshold t, the downstream one
+    otherwise. Joint states k = 0 OF, 1 FO, 2 OO, 3 FF (upstream letter first), u = mu_u [1, 0, 1, 0],
+    d = mu_d [0, 1, 1, 0]. Failures are operation-dependent (TR Q-hat), repairs time-dependent (TR Q-double
+    arrow; range 1 repairs FF -> OF, range 2 FF -> FO). t = 0 or t = N gives a single range.
+
+    Boundaries (inference, TG Sec. 5 applied to the joint chain): at x = 0 the mass states are those with
+    nu <= 0, the downstream machine works at min(d, u) and its operation-dependent rates are scaled by
+    min(d, u) / d; at x = N symmetrically with nu >= 0 and the upstream machine.
+    """
+    u = mu_u * np.array([1.0, 0.0, 1.0, 0.0])
+    d = mu_d * np.array([0.0, 1.0, 1.0, 0.0])
+    OF, FO, OO, FF = range(4)
+    op_u = np.zeros((4, 4)); op_u[OO, FO] = p_u; op_u[OF, FF] = p_u          # upstream failures
+    op_d = np.zeros((4, 4)); op_d[OO, OF] = p_d; op_d[FO, FF] = p_d          # downstream failures
+    td = np.zeros((4, 4)); td[OF, OO] = r_d; td[FO, OO] = r_u                # single failures: repaired
+    td1, td2 = td.copy(), td.copy()
+    td1[FF, OF] = r_u                                                       # range 1: repair upstream
+    td2[FF, FO] = r_d                                                       # range 2: repair downstream
+
+    def gen(tdh):
+        Q = op_u + op_d + tdh
+        return Q - np.diag(Q.sum(axis=1))
+
+    if t <= 0:
+        xs, tds = [0.0, float(N)], [td2]
+    elif t >= N:
+        xs, tds = [0.0, float(N)], [td1]
+    else:
+        xs, tds = [0.0, float(t), float(N)], [td1, td2]
+    H = len(xs) - 1
+    ranges = [TRRange(xs[h], xs[h + 1], u, d, gen(tds[h])) for h in range(H)]
+    tol = drift_tol * max(mu_u, mu_d)
+    nu = classify_drift(u - d, tol)
+    lo_mass = [k for k in range(4) if nu[k] <= 0]
+    hi_mass = [k for k in range(4) if nu[k] >= 0]
+    th_lo = [np.array([u[k] for k in lo_mass])] + [np.zeros(0)] * (H - 1)
+    th_hi = [np.zeros(0)] * (H - 1) + [np.array([d[k] for k in hi_mass])]
+    lay = TRLayout(ranges, th_hi, th_lo, drift_tol)
+    W, V, T, O = lay.zeros()
+
+    def boundary(h, side, mass, tdh):
+        pos = {k: j for j, k in enumerate(mass)}
+        for k in (lay.dn[h] if side == "-" else lay.up[h]):
+            V[lay.lam[(h, side, int(k))], lay.th[(h, side, pos[int(k)])]] = 1.0
+        for j, k in enumerate(mass):
+            if side == "-":
+                su, sd = 1.0, (min(d[k], u[k]) / d[k] if d[k] > 0 else 1.0)
+            else:
+                su, sd = (min(u[k], d[k]) / u[k] if u[k] > 0 else 1.0), 1.0
+            rates = su * op_u[k] + sd * op_d[k] + tdh[k]
+            for k2 in range(4):
+                if k2 == k or rates[k2] <= 0:
+                    continue
+                if k2 in pos:
+                    O[lay.th[(h, side, j)], lay.th[(h, side, pos[k2])]] += rates[k2]
+                else:
+                    T[lay.th[(h, side, j)], lay.omg[(h, side, k2)]] += rates[k2]
+
+    boundary(0, "-", lo_mass, tds[0])
+    boundary(H - 1, "+", hi_mass, tds[-1])
+    for h in range(H - 1):                                                  # transparent threshold
+        for k in lay.up[h]:
+            W[lay.lam[(h, "+", int(k))], lay.omg[(h + 1, "-", int(k))]] = 1.0
+        for k in lay.dn[h + 1]:
+            W[lay.lam[(h + 1, "-", int(k))], lay.omg[(h, "+", int(k))]] = 1.0
+    return TRModel(ranges, th_hi, th_lo, W, V, T, O, drift_tol)
