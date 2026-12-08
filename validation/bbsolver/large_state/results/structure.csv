@@ -1,0 +1,9 @@
+S,jumps,speeds,moving_states,status,seconds
+400,random,many,287,ok,0.983
+400,random,one,39,ok,0.039
+400,modes,many,287,ok,0.762
+400,modes,one,39,ok,0.036
+1600,random,many,1262,ok,69.499
+1600,random,one,79,ok,0.793
+1600,modes,many,1262,ok,63.516
+1600,modes,one,79,ok,0.979

@@ -20,8 +20,7 @@ much the pair produces and how full the buffer is, without simulating.
 | Do the equations describe the machine–buffer–machine system? | It agrees with simulation within statistical noise | 4.4 |
 | Does it survive extreme inputs? | 12 326 stress blocks solved, none refused; where it could be checked, the error on P never exceeded 5·10⁻⁸ | 4.7 |
 | Is the extra numerical machinery needed? | Yes: remove any main ingredient and some blocks fail, sometimes without any alarm | 4.6, 4.9 |
-| Does it work with very large machines? | Yes up to about 1 700 joint states; one solve then takes about a minute or more | 4.11 |
-| Is it proven correct for every input? | **No.** Testing gives evidence, not proof. Section 6 lists what is still open | 6 |
+| Does it work with very large machines? | Yes up to about 1 700 joint states; one solve then takes from about 1 s to a few minutes, depending on the block | 4.11 |
 
 ---
 
@@ -343,15 +342,56 @@ random jumps among the copies. The block looks much larger but must produce exac
 | P | 8·10⁻¹⁵ |
 | n̄ / N | 2.4·10⁻¹² |
 
-**Run time** (one processor thread; 49 random blocks, all with status `ok`):
+**Run time on random blocks** (one processor thread; 49 blocks, all with status `ok`; in most of their joint states
+the buffer level moves, the expensive kind, see below):
 
 | S | 100 | 400 | 784 | 1 600 |
 |---|---|---|---|---|
 | typical time for one block | 0.05 s | 1.5 s | 9 s | 74 s |
 | slowest | 0.12 s | 3 s | 38 s | 222 s |
 
-*Meaning.* Accuracy holds. Cost is the practical limit: doubling S multiplies the time by about 6 to 8 above S = 400, and a line
-method solves many blocks many times.
+**"Dense" and "non-dense" blocks.** The size S alone does not tell how long a solve takes. Two blocks of the same
+size can differ in two ways:
+
+- **Jumps:** which condition can follow which. *Dense*: from each condition the machine can jump to many others.
+  *Sparse*: for example one working condition and many failure modes, where the only jumps are working → mode → working.
+- **Speeds:** in how many joint states the two machines have *different* speeds, so that the buffer level moves. With
+  39 failure modes per machine there are 1 600 joint states, but in 1 521 of them both machines are broken: both
+  speeds are zero and the level stands still. It moves in only 79.
+
+To see which of the two matters, they were changed one at a time (one solve each):
+
+| S = 1 600 | many different speeds: level moves in 1 262 states | one producing condition: level moves in 79 states |
+|---|---|---|
+| dense jumps | 69 s | 0.8 s |
+| sparse jumps (failure modes) | 64 s | 1.0 s |
+
+**The speeds decide, not the jumps.** States in which the level stands still obey ordinary linear equations: they are
+removed first, with one cheap solve. Only the moving states enter the differential part of the calculation, which is
+the expensive one. So in this manual "non-dense" in the sense that matters for time means *few moving states*.
+
+**Compared with simulation** (one processor core; simulation = the protocol of 4.4, 5 runs of 10⁶ time units):
+
+| Block | S | moving states | bbsolver | simulation | CI of the simulation on P |
+|---|---|---|---|---|---|
+| failure modes (few moving) | 100 | 19 | 0.04 s | 15 s | ± 0.11 % |
+| | 400 | 39 | 0.04 s | 15 s | ± 0.24 % |
+| | 1 600 | 79 | 0.9 s | 15 s | ± 0.30 % |
+| random (many moving) | 100 | 80 | 0.04 s | 125 s | ± 0.27 % |
+| | 400 | 287 | 1.0 s | 88 s | ± 0.82 % |
+| | 1 600 | 1 262 | 74 s | 177 s | ± 0.38 % |
+
+bbsolver gives an exact value of the model; the simulation gives an estimate. Bringing the CI at S = 1 600 down to
+± 0.1 % would take about 2 minutes of simulation for the first kind and about 40 for the second (extrapolated from
+5 runs: order of magnitude only).
+
+**Does the simulation see all the states?** Not necessarily. In one run, the failure-mode block with S = 1 600 visits
+458 joint states; the random block visits all 1 600. P and n̄ do not need every state: the gaps from bbsolver are
+within the CI or close to it. Probabilities of single states are another matter: in the failure-mode block the
+relative error on the state probabilities of the first machine is 3.7 % (median) and 31 % (worst state).
+
+*Meaning.* Accuracy holds. Cost is the practical limit when many states move the level: there, above S = 400, doubling
+S multiplies the time by about 6 to 8, and a line method solves many blocks many times.
 
 *Limit.* The split blocks are large but behave like small ones. Nothing above S = 1 690; memory use not measured.
 Details: [`large_state`](../validation/bbsolver/large_state/README.md).
@@ -393,6 +433,7 @@ python validation/bbsolver/drift_tau/run_drift_tau.py              # two setting
 python validation/bbsolver/ablation/run_ablation.py                # removing ingredients (4.9)
 OMP_NUM_THREADS=1 python validation/bbsolver/large_state/run_large_state.py lumped 1800   # size, accuracy (4.11)
 OMP_NUM_THREADS=1 python validation/bbsolver/large_state/run_large_state.py random 1600   # size, run time (4.11)
+OMP_NUM_THREADS=1 python validation/bbsolver/large_state/run_structure.py                  # what drives the time (4.11)
 ```
 
 The simulation itself needs a clone of the simulator repository:
@@ -402,6 +443,7 @@ git clone https://github.com/arsenius101/decomposition-flowlines ../decompositio
 python validation/bbsolver/des_and_paper/rerun_des.py --des ../decomposition-flowlines       # same numbers (4.4)
 python validation/bbsolver/des_power/run_des_power.py --des ../decomposition-flowlines       # 100 runs per block (4.4)
 python validation/bbsolver/des_power/summarize_des_power.py
+OMP_NUM_THREADS=1 python validation/bbsolver/large_state/compare_des.py --des ../decomposition-flowlines   # (4.11)
 ```
 
 Run times go from seconds to about an hour; each folder's `README.md` gives them.

@@ -35,11 +35,49 @@ One solve, one BLAS thread, Intel Xeon 2.10 GHz, NumPy 2.5.3, SciPy 1.18.1:
 | 784 | 9 s | 38 s |
 | 1 600 | 74 s | 222 s |
 
-Above S ≈ 200 the time grows roughly as S^2.8 to S^3, as expected from dense linear algebra.
+Above S ≈ 200 the time grows roughly as S^2.8 to S^3, as expected from dense linear algebra. These random blocks
+have different speeds in most joint states; see the next section.
+
+## What drives the run time
+
+Jumps (which state can follow which) and processing rates were changed one at a time, N = 100
+(`run_structure.py`, `results/structure.csv`). "Moving states": joint states with different processing rates.
+The others (set Z of Tan & Gershwin) are eliminated algebraically before the differential part.
+
+| S | jumps | speeds | moving states | time |
+|---|---|---|---|---|
+| 400 | random | many | 287 | 0.98 s |
+| 400 | random | one producing state | 39 | 0.04 s |
+| 400 | failure modes | many | 287 | 0.76 s |
+| 400 | failure modes | one producing state | 39 | 0.04 s |
+| 1 600 | random | many | 1 262 | 69 s |
+| 1 600 | random | one producing state | 79 | 0.79 s |
+| 1 600 | failure modes | many | 1 262 | 64 s |
+| 1 600 | failure modes | one producing state | 79 | 0.98 s |
+
+The number of moving states sets the time; the sparsity of the jumps hardly matters.
+
+## Against the simulator
+
+`compare_des.py`, `results/compare_des.csv`. One core; simulator: 5 runs of 10⁶ time units; joint states
+visited: one further run. "failure modes": one producing state, N = 20; "random": family `moderate`, N = 100.
+
+| block | S | bbsolver | simulator | CI 95 % on P | joint states visited | rel. error of upstream state probabilities, median / worst |
+|---|---|---|---|---|---|---|
+| failure modes | 100 | 0.04 s | 15 s | ± 0.11 % | 70 | 1.4 % / 8 % |
+| failure modes | 400 | 0.04 s | 15 s | ± 0.24 % | 241 | 2.6 % / 12 % |
+| failure modes | 1 600 | 0.86 s | 15 s | ± 0.30 % | 458 | 3.7 % / 31 % |
+| random | 100 | 0.04 s | 125 s | ± 0.27 % | 100 | 0.3 % / 1.0 % |
+| random | 400 | 0.97 s | 88 s | ± 0.82 % | 400 | 0.4 % / 1.4 % |
+| random | 1 600 | 74 s | 177 s | ± 0.38 % | 1 600 | 0.8 % / 2.2 % |
+
+One block per row: the figures show orders of magnitude, not a law.
 
 ```
 OMP_NUM_THREADS=1 python validation/bbsolver/large_state/run_large_state.py lumped 1800   # about 4 min
 OMP_NUM_THREADS=1 python validation/bbsolver/large_state/run_large_state.py random 1600   # about 50 min
+OMP_NUM_THREADS=1 python validation/bbsolver/large_state/run_structure.py                  # about 5 min
+OMP_NUM_THREADS=1 python validation/bbsolver/large_state/compare_des.py --des PATH_TO_decomposition-flowlines   # about 15 min
 ```
 
 ## Limits

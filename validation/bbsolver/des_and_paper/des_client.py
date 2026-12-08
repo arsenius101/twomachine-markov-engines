@@ -20,7 +20,7 @@ def add_des_to_path(path=None):
     os.environ["DES_REPO"] = path  # inherited by the spawned workers
 
 
-def simulate_block(block, n_runs=5, seed=1010, n_jobs=None):
+def simulate_block(block, n_runs=5, seed=1010, n_jobs=None, record_joint=False):
     """Protocol of the stored estimates: runs of 1e6 time units, warm-up 1e5."""
     add_des_to_path()
     from des_adapter import simulate
@@ -29,4 +29,4 @@ def simulate_block(block, n_runs=5, seed=1010, n_jobs=None):
     mu_u, lam_u, mu_d, lam_d, N = block
     line = LineSpec(machines=(MachineSpec("M1", mu_u, lam_u), MachineSpec("M2", mu_d, lam_d)),
                     buffers=(BufferSpec("B1", N, 0, 1),))
-    return simulate(line, SimSettings(n_runs=n_runs), seed=seed, n_jobs=n_jobs)
+    return simulate(line, SimSettings(n_runs=n_runs), seed=seed, n_jobs=n_jobs, record_joint=record_joint)
