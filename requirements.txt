@@ -1,4 +1,4 @@
-# Python >= 3.11
+# Python >= 3.12 (required by numpy 2.5 and scipy 1.18)
 numpy>=2.5
 scipy>=1.18
 pytest>=9.1

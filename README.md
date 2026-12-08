@@ -73,7 +73,7 @@ How bbsolver was tested, why, and what the results mean is explained for non-spe
 
 ## Use
 
-Python ≥ 3.11, NumPy, SciPy. Tests: `python -m pytest` (warnings are errors).
+Python ≥ 3.12, NumPy, SciPy. Tests: `python -m pytest` (warnings are errors).
 
 Install as a dependency (top-level modules `bbsolver`, `trsolver`, `numerics`, `markovgen`):
 
