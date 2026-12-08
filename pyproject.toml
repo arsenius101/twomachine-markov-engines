@@ -10,8 +10,24 @@ readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 authors = [{ name = "Matteo Bolognesi" }]
+keywords = [
+    "manufacturing systems", "production lines", "performance evaluation", "throughput",
+    "two-machine line", "finite buffer", "unreliable machines", "continuous flow",
+    "Markov fluid queue", "Markov chain", "decomposition method", "Tan-Gershwin", "Tolio-Ratti",
+    "Schur decomposition", "operations research",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Operating System :: OS Independent",
+]
 requires-python = ">=3.11"
 dependencies = ["numpy>=2.5", "scipy>=1.18"]
+
+[project.urls]
+Repository = "https://github.com/arsenius101/twomachine-markov-engines"
+"Used by" = "https://github.com/arsenius101/decomposition-flowlines"
 
 [tool.setuptools]
 py-modules = ["bbsolver", "trsolver", "numerics", "markovgen"]

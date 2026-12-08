@@ -1,7 +1,13 @@
 # twomachine-markov-engines
 
 Numerical engines for the two-machine, one-buffer continuous-flow Markov models used as building blocks by
-decomposition methods for manufacturing lines and networks.
+decomposition methods for manufacturing lines and networks: performance evaluation (throughput, buffer levels,
+state probabilities) of production lines with unreliable machines and finite buffers, modelled as Markov fluid
+queues.
+
+These engines are used by [decomposition-flowlines](https://github.com/arsenius101/decomposition-flowlines), a
+Colledani–Gershwin decomposition of serial and split/merge continuous-flow lines with general Markovian machines,
+validated against a discrete-event simulator.
 
 | module | model | reference | validation status |
 |---|---|---|---|
