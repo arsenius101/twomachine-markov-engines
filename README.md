@@ -64,6 +64,12 @@ A worked, step-by-step introduction to the dichotomic form is in `docs/dichotomi
 
 Python ≥ 3.11, NumPy, SciPy. Tests: `python -m pytest` (warnings are errors).
 
+Install as a dependency (top-level modules `bbsolver`, `trsolver`, `numerics`, `markovgen`):
+
+```
+pip install "twomachine-markov-engines @ git+https://github.com/arsenius101/twomachine-markov-engines@<commit>"
+```
+
 ```python
 import numpy as np
 from bbsolver import solve_block
