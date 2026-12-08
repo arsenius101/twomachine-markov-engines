@@ -1,6 +1,8 @@
 # twomachine-markov-engines
 
-Numerical engines for the two-machine, one-buffer continuous-flow Markov models used as building blocks by
+This is a personal project to improve my skills with Python and LLMs (mostly Claude), taking on a academic subject matter I know fairly well.
+
+The purpose is to model numerical engines for the two-machine, one-buffer continuous-flow Markov models used as building blocks by
 decomposition methods for manufacturing lines and networks: performance evaluation (throughput, buffer levels,
 state probabilities) of production lines with unreliable machines and finite buffers, modelled as Markov fluid
 queues.
