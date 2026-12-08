@@ -1,0 +1,38 @@
+{
+ "protocol": "pyDEScont (ported + bug fixes), 5 runs x 1e6, warm-up 1e5, seed 1010, 95% Student-t half-widths",
+ "cases": {
+  "fig12_ku1_kd1": {
+   "P": 0.8984792278443111,
+   "P_ci": 0.002352440263015668,
+   "nbar": [
+    7.274223437983514
+   ],
+   "nbar_ci": [
+    0.06674831408893
+   ],
+   "source": "run_des.py on inputs/02_bbsolver_tg_figures/fig12_ku1_kd1.xlsx"
+  },
+  "fig12_ku5_kd1": {
+   "P": 0.9003677722744537,
+   "P_ci": 0.0019760427068256877,
+   "nbar": [
+    7.044834444300683
+   ],
+   "nbar_ci": [
+    0.025542792744994314
+   ],
+   "source": "run_des.py on inputs/02_bbsolver_tg_figures/fig12_ku5_kd1.xlsx"
+  },
+  "fig12_ku1_kd5": {
+   "P": 0.8992457733615977,
+   "P_ci": 0.0007215341384103512,
+   "nbar": [
+    7.87089372241072
+   ],
+   "nbar_ci": [
+    0.07073057493363472
+   ],
+   "source": "run_des.py on inputs/02_bbsolver_tg_figures/fig12_ku1_kd5.xlsx"
+  }
+ }
+}

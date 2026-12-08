@@ -1,0 +1,4 @@
+case,N,P_bbsolver,E_X_bbsolver,P_DES,P_DES_ci,E_X_DES,E_X_DES_ci,eP_pct,en_pct,P_in_CI,E_X_in_CI
+multistate_0,6,0.33562,2.360,0.33541,0.00209,2.371,0.025,0.063,-0.183,True,True
+multistate_1,6,0.69967,1.587,0.69866,0.00142,1.595,0.030,0.145,-0.141,True,True
+multistate_2,6,0.60269,1.752,0.60214,0.00204,1.752,0.024,0.091,0.001,True,True

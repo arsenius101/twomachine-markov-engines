@@ -1,0 +1,24 @@
+null_mass
+   identical nbar                 max 1.7e-10  refused 0
+   repairman vs legacy            max 5.6e-16  refused 0
+   balance oracle dP              max 4.3e-10  refused 0
+   requalified vs bbsolver        max 2.2e-16  refused 0
+   families vs bbsolver (+thr)    max 6.2e-08  refused 0
+lstsq
+   identical nbar                 max 3.7e-07  refused 0
+   repairman vs legacy            max 4.4e-16  refused 0
+   balance oracle dP              max 4.2e-10  refused 0
+   requalified vs bbsolver        max 1.3e-15  refused 0
+   families vs bbsolver (+thr)    max 6.2e-08  refused 0
+app1_eq
+   identical nbar                 max 2.2e-10  refused 0
+   repairman vs legacy            max 6.7e-16  refused 2
+   balance oracle dP              max 4.3e-10  refused 0
+   requalified vs bbsolver        max 1.1e-15  refused 0
+   families vs bbsolver (+thr)    max 6.2e-08  refused 8
+null
+   identical nbar                 max 1.6e-10  refused 0
+   repairman vs legacy            max 5.6e-16  refused 2
+   balance oracle dP              max 4.3e-10  refused 0
+   requalified vs bbsolver        max 2.2e-16  refused 0
+   families vs bbsolver (+thr)    max 6.2e-08  refused 8

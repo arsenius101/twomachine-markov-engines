@@ -1,0 +1,4 @@
+case,N,P_bbsolver,E_X_bbsolver,P_DES,P_DES_ci,E_X_DES,E_X_DES_ci,eP_pct,en_pct,P_in_CI,E_X_in_CI
+fig12_ku1_kd1,10,0.89837,7.286,0.89848,0.00235,7.274,0.067,-0.013,0.119,True,True
+fig12_ku5_kd1,10,0.90033,7.014,0.90037,0.00198,7.045,0.026,-0.005,-0.305,True,False
+fig12_ku1_kd5,10,0.89961,7.828,0.89925,0.00072,7.871,0.071,0.040,-0.427,True,True

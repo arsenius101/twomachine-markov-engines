@@ -1,0 +1,38 @@
+{
+ "protocol": "pyDEScont (ported + bug fixes), 5 runs x 1e6, warm-up 1e5, seed 1010, 95% Student-t half-widths",
+ "cases": {
+  "multistate_0": {
+   "P": 0.3354128595684072,
+   "P_ci": 0.002092279158443752,
+   "nbar": [
+    2.370542727328
+   ],
+   "nbar_ci": [
+    0.024744564624355227
+   ],
+   "source": "run_des.py on inputs/03_bbsolver_multistate/multistate_0.xlsx"
+  },
+  "multistate_1": {
+   "P": 0.6986562041458526,
+   "P_ci": 0.001423878687113571,
+   "nbar": [
+    1.5953286150124422
+   ],
+   "nbar_ci": [
+    0.030382987480987663
+   ],
+   "source": "run_des.py on inputs/03_bbsolver_multistate/multistate_1.xlsx"
+  },
+  "multistate_2": {
+   "P": 0.6021404511655524,
+   "P_ci": 0.0020437769203963175,
+   "nbar": [
+    1.7515223483525375
+   ],
+   "nbar_ci": [
+    0.023888958721138148
+   ],
+   "source": "run_des.py on inputs/03_bbsolver_multistate/multistate_2.xlsx"
+  }
+ }
+}
