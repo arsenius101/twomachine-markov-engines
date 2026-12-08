@@ -4,7 +4,8 @@ A manual for readers who are not specialists in numerical analysis. Status: 8 De
 
 **Where the evidence lives.** Each study has its scripts, stored results and technical README under
 [`validation/bbsolver`](../validation/bbsolver/README.md); the automated tests are in `tests/`. The simulator used in
-Section 4.4 is not part of this repository: its estimates are stored with the results.
+Section 4.4 is pyDEScont, kept in [decomposition-flowlines](https://github.com/arsenius101/decomposition-flowlines);
+its estimates are also stored here with the results.
 
 ---
 
@@ -19,6 +20,7 @@ much the pair produces and how full the buffer is, without simulating.
 | Do the equations describe the machine–buffer–machine system? | It agrees with simulation within statistical noise | 4.4 |
 | Does it survive extreme inputs? | 12 326 stress blocks solved, none refused; where it could be checked, the error on P never exceeded 5·10⁻⁸ | 4.7 |
 | Is the extra numerical machinery needed? | Yes: remove any main ingredient and some blocks fail, sometimes without any alarm | 4.6, 4.9 |
+| Does it work with very large machines? | Yes up to about 1 700 joint states; one solve then takes about a minute or more | 4.11 |
 | Is it proven correct for every input? | **No.** Testing gives evidence, not proof. Section 6 lists what is still open | 6 |
 
 ---
@@ -98,6 +100,7 @@ Each step answers a question that the previous one leaves open.
 | 4.8 Two tuning choices | Do arbitrary-looking settings matter? | sensitivity |
 | 4.9 Removing ingredients | Is each part necessary? | design justification |
 | 4.10 Theory and failure policy | Why does it work, and what if it does not? | explanation / safety |
+| 4.11 Size and speed | What happens with large machines? | robustness / cost |
 
 ---
 
@@ -168,7 +171,10 @@ Our explanations (a swapped label, a sentence carried over from Fig. 15) are **i
 way to check an analytical model [3]. Its answers are statistical, so each comes with a **confidence interval** (CI):
 a band that reflects the noise of a finite run.
 
-**Protocol.** The project simulator (pyDEScont), 5 independent runs of 10⁶ time units, warm-up 10⁵, 95 % CI.
+**Protocol.** The project simulator pyDEScont
+([decomposition-flowlines](https://github.com/arsenius101/decomposition-flowlines), folder `des/`), 5 independent
+runs of 10⁶ time units, warm-up 10⁵, 95 % CI. Rerunning the 14 stored cases with that public code gives the same
+numbers, with zero difference.
 
 **Cases, and why.**
 
@@ -186,8 +192,21 @@ bbsolver P = 0.90114, simulation 0.90067 ± 0.00166.
 *Meaning.* With 95 % intervals, about one miss in twenty is expected by chance, so this is what a correct model looks
 like.
 
-*Limit.* The CI on P is between ±0.0005 and ±0.0024. An error of 0.0001 would be invisible. Hence the next step. A
-study of how large an error the simulation could detect is still open.
+**How large an error would this have caught?** "Inside the interval" means little if the interval is wide. So each
+of the 11 blocks was simulated 100 times, which shows how much one run differs from another. From that one can
+compute the smallest error that the test would flag 8 times out of 10 (its **detectable error**).
+
+| Quantity | 5 runs (the protocol) | 100 runs |
+|---|---|---|
+| P, % of its value (median, worst block) | 0.22 %, 1.0 % | 0.04 %, 0.17 % |
+| n̄, % of the buffer size (median, worst block) | 0.64 %, 1.2 % | 0.11 %, 0.20 % |
+
+With 100 runs the largest gap between bbsolver and the simulation is 0.04 % on P and 0.12 % of N on n̄, and none of
+the 22 comparisons is statistically significant. Details: [`des_power`](../validation/bbsolver/des_power/README.md).
+
+*Meaning.* The 5-run test would catch errors of a few tenths of a percent on P, not smaller ones.
+
+*Limit.* Below those values simulation is blind. Hence the next step.
 
 A second, smaller event-by-event simulator written for the tests (`tests/oracle.py`) is also run automatically.
 
@@ -311,6 +330,32 @@ points are in [`bbsolver-theory.md`](bbsolver-theory.md).
 
 `ok` is not a certificate. An error that is small enough can pass every check.
 
+### 4.11 Large machines: accuracy and run time
+
+*Rationale.* A machine with many conditions makes the equations large: the size is S, the number of conditions of
+the first machine times that of the second. The studies above stop around S = 400.
+
+**An exact reference at any size.** Take a small block and split each condition into several identical copies, with
+random jumps among the copies. The block looks much larger but must produce exactly what the small one produces.
+
+| 25 blocks, S from 80 to 1 690 | Largest difference |
+|---|---|
+| P | 8·10⁻¹⁵ |
+| n̄ / N | 2.4·10⁻¹² |
+
+**Run time** (one processor thread; 49 random blocks, all with status `ok`):
+
+| S | 100 | 400 | 784 | 1 600 |
+|---|---|---|---|---|
+| typical time for one block | 0.05 s | 1.5 s | 9 s | 74 s |
+| slowest | 0.12 s | 3 s | 38 s | 222 s |
+
+*Meaning.* Accuracy holds. Cost is the practical limit: doubling S multiplies the time by about 6 to 8 above S = 400, and a line
+method solves many blocks many times.
+
+*Limit.* The split blocks are large but behave like small ones. Nothing above S = 1 690; memory use not measured.
+Details: [`large_state`](../validation/bbsolver/large_state/README.md).
+
 ---
 
 ## 5. Automated tests
@@ -328,15 +373,11 @@ points are in [`bbsolver-theory.md`](bbsolver-theory.md).
 ## 6. What is not established
 
 - **No proof for all inputs.** All of the above is evidence on finite sets.
-- **No comparison with a published closed formula** for two-state machines (Gershwin and Schick [12]); planned.
-- **Statistical power of the simulation comparison** not quantified; planned.
-- **Real factories.** Nothing here shows that a given plant behaves like this Markov fluid model. That needs plant
-  data.
-- **Very large state spaces** (above about 400 joint states) and speed as a function of size are not studied
-  systematically.
-- **Long lines.** This manual is about the two-machine block only. The accuracy of methods that chain blocks into
-  lines is a separate question.
-- **Simulation not repeatable from here.** The simulator is not in this repository; only its stored estimates are.
+- **No comparison with a published closed formula** for two-state machines (Gershwin and Schick [12]); planned. The
+  comparisons with the source paper are those of 4.3.
+- **Long lines** are outside this manual, which is about the two-machine block only. For the accuracy of the method
+  that chains blocks into lines, see
+  [decomposition-flowlines](https://github.com/arsenius101/decomposition-flowlines).
 
 ---
 
@@ -352,9 +393,20 @@ python validation/bbsolver/naive_tg/run_naive.py                   # textbook fo
 python validation/bbsolver/stress/run_stress.py A B                # stress test (4.7)
 python validation/bbsolver/drift_tau/run_drift_tau.py              # two settings (4.8)
 python validation/bbsolver/ablation/run_ablation.py                # removing ingredients (4.9)
+OMP_NUM_THREADS=1 python validation/bbsolver/large_state/run_large_state.py lumped 1800   # size, accuracy (4.11)
+OMP_NUM_THREADS=1 python validation/bbsolver/large_state/run_large_state.py random 1600   # size, run time (4.11)
 ```
 
-Run times go from seconds to about 45 minutes; each folder's `README.md` gives them.
+The simulation itself needs a clone of the simulator repository:
+
+```bash
+git clone https://github.com/arsenius101/decomposition-flowlines ../decomposition-flowlines
+python validation/bbsolver/des_and_paper/rerun_des.py --des ../decomposition-flowlines       # same numbers (4.4)
+python validation/bbsolver/des_power/run_des_power.py --des ../decomposition-flowlines       # 100 runs per block (4.4)
+python validation/bbsolver/des_power/summarize_des_power.py
+```
+
+Run times go from seconds to about an hour; each folder's `README.md` gives them.
 
 ---
 

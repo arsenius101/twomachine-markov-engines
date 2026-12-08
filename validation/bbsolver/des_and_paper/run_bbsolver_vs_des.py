@@ -3,7 +3,7 @@
 Recomputes the bbsolver columns of results/*.csv from the block definitions in ../cases.py and
 compares them with the stored DES estimates (results/des_*.json). The DES itself (pyDEScont,
 5 runs x 1e6 time units, warm-up 1e5, 95% Student-t half-widths) is not part of this repository;
-its outputs are stored here so that this comparison can be checked and rerun.
+its outputs are stored here; rerun_des.py repeats them with the public simulator.
 
 Suites: 01 TG example (Sec. 5-6), 02 TG figures (all 72 blocks; three Fig. 12 corners also by DES),
 03 random multistate blocks, 07 blocks of tests/test_bbsolver.py.

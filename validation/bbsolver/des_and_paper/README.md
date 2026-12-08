@@ -8,8 +8,9 @@ bbsolver (Tan & Gershwin, ORC-381-07, published as IJPE 120 (2009) 327–339) is
 - the figures of the TG paper (72 blocks: Figs. 6, 12, 13, 15, 16). The paper has no tables; paper values are
   read from contour labels, axes and text.
 
-The DES is pyDEScont, the simulator of the decomposition project in which bbsolver was developed (see
-`../README.md`); it is not part of this repository. Protocol: 5 runs × 10⁶ time units, warm-up 10⁵, seed 1010,
+The DES is pyDEScont, kept in
+[decomposition-flowlines](https://github.com/arsenius101/decomposition-flowlines) (`des/`); it is not part of this
+repository. Protocol: 5 runs × 10⁶ time units, warm-up 10⁵, seed 1010,
 95 % Student-t half-widths. Its estimates are stored in `results/des_*.json`.
 
 Reproduce the bbsolver side (seconds):
@@ -17,6 +18,15 @@ Reproduce the bbsolver side (seconds):
 ```
 python validation/bbsolver/des_and_paper/run_bbsolver_vs_des.py
 ```
+
+Repeat the simulation itself (about 4 minutes on 2 cores; on commit `9278517` of the simulator repository all 14
+cases come out with zero difference, `results/des_rerun.csv`):
+
+```
+python validation/bbsolver/des_and_paper/rerun_des.py --des PATH_TO_decomposition-flowlines
+```
+
+How small an error this comparison can detect: `../des_power`.
 
 Block definitions: `../cases.py`. Results: `results/*.csv` (one row per block; `P_in_CI`, `E_X_in_CI` say
 whether the bbsolver value lies inside the DES confidence interval).

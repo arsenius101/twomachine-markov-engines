@@ -6,6 +6,8 @@ reproduce it. Results are committed under `results/`.
 | folder | study | reference | main result |
 |---|---|---|---|
 | [`des_and_paper`](des_and_paper/README.md) | 14 blocks against a discrete-event simulation; 72 blocks against the figures of the TG paper | DES (stored estimates), paper figures | 27 of 28 estimates inside the DES 95 % interval; paper figures reproduced (2 reading notes) |
+| [`des_power`](des_power/README.md) | detectable error of the simulation comparison: 100 runs on each of the 11 distinct blocks | DES | 5 runs detect (80 %) 0.2 – 1 % on P; with 100 runs no difference is significant, largest 0.04 % on P |
+| [`large_state`](large_state/README.md) | accuracy and run time up to S = 1 690 joint states | exact lumpable blocks | \|ΔP\| ≤ 8·10⁻¹⁵; 1.5 s per block at S = 400, 74 s at S = 1 600 |
 | [`fd_oracle`](fd_oracle/README.md) | deterministic oracle: discretised buffer level + Richardson extrapolation | independent of bbsolver's method | \|ΔP\| ≤ 3.5·10⁻¹¹, \|Δn̄\|/N ≤ 9·10⁻¹⁰ on the reference blocks |
 | [`naive_tg`](naive_tg/README.md) | literal transcription of the TG formulas (eigenvectors / expm), N = 1…10⁴, S = 4…400, near balance | oracle | bbsolver correct on 160/160 blocks; the literal method wrong or failing on 66/160 (eig), 65/160 (expm), some silently |
 | [`drift_tau`](drift_tau/README.md) | the two heuristics: drift threshold and spectral cut τ | oracle | drift threshold 10⁻⁶ → 10⁻⁸; τ irrelevant inside the default rule |
