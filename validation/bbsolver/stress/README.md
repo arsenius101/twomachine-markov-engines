@@ -24,7 +24,7 @@ below:
 - **Error indicator.** 20·eps·cond now uses the column-equilibrated closure. It bounds |mass − 1| on 12 323 of
   12 326 blocks; the 3 others (well-conditioned closures) stay below 1.1·10⁻¹².
 
-Numbers in the text below are those of the first run.
+Apart from the draft text of §7, numbers in the text below are those of the first run.
 
 **Outcome (first run).**
 - The 2 326 blocks the decomposition actually solves are all clean; on the 179 with a trusted oracle

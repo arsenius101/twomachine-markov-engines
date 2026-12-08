@@ -14,7 +14,7 @@ it) or marked *inference*.
 - 10⁻⁸ remains the minimax choice: 10⁻⁹ gives 4.1·10⁻⁹ and 4.5·10⁻⁸.
 - The τ study leads to the same conclusion. Its table, bullets and draft text (§4, §7) give the rerun values.
 
-Numbers in the text below are those of the first run.
+Apart from §4 and §7, numbers in the text below are those of the first run.
 
 **Outcome.** The default drift threshold was changed from 10⁻⁶ to 10⁻⁸ (≈ √eps): the worst error over
 the test blocks drops from 4.2·10⁻⁶ to 7.1·10⁻⁸ on n̄/N and from 1.2·10⁻⁷ to 5.9·10⁻⁹ on P. No validation
