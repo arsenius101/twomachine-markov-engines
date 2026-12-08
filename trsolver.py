@@ -40,9 +40,11 @@ TH_up - TH_down + J = 0 is checked.
 
 Interior numerics: TR p. 8 needs independent eigenvectors of L_h; near zero mean drift the
 eigenbasis is near-defective (cond ~ 1/eps) and the mean level loses accuracy although TH and mass
-checks stay clean. Default method "schur" (inference): the v5 numerics of bbsolver (ordered Schur +
-Sylvester + Van Loan) inside each range; the threshold equations B1, B2, B3 and the App. 1 closure
-are unchanged. method="eig" keeps the paper's eigenvector form (with the App. 1 scaling).
+checks stay clean. Default method "schur" (inference): the numerics of bbsolver inside each range
+(ordered Schur + Sylvester + Van Loan, with every exact zero of L_h deflated, see numerics.py), the
+threshold equations B1, B2, B3 of TR, and a null-vector closure (_closure_null_mass) in place of
+App. 1 Steps 3-4. method="eig" keeps the paper's eigenvector form (with the App. 1 scaling).
+Validation status: see README.md (further independent validation is welcome).
 Paper typo: p. 9, f(x, Delta_h) is written with [A_h]_Upsilon_h; it must be [A_h]_Delta_h.
 """
 from __future__ import annotations
@@ -55,8 +57,7 @@ from scipy.linalg import expm, schur, solve_sylvester
 
 from numerics import conservation_vectors, deflated_modes
 
-DRIFT_TOL = 1e-8        # |nu| <= DRIFT_TOL * scale -> zero drift (as bbsolver.DRIFT_TOL after its T7;
-                        # was 1e-6 here; T16)
+DRIFT_TOL = 1e-8        # |nu| <= DRIFT_TOL * scale -> zero drift (as bbsolver.DRIFT_TOL)
 SMALL_GAMMA = 1e-10     # |Gamma| * width below this: integrals by series
 XI_COND_MAX = 1e10      # eigenvector matrix worse than this: dependent eigenvectors
 XI_COND_WARN = 1e6      # method 'eig': warn above this (nbar error ~ cond * eps, measured, stress tests)
@@ -72,7 +73,7 @@ class TRSolverError(ValueError):
 
 def classify_drift(nu_raw, tol):
     """Drift of each joint state with the zero-drift threshold (|nu| <= tol -> 0) and the requalification rule
-    of bbsolver (its task T9, inference): if no state of the range fills the buffer (or none drains it) while
+    of bbsolver (inference): if no state of the range fills the buffer (or none drains it) while
     nearly balanced states of that sign exist, those states keep their exact drift. Without it a tiny drift
     zeroed by the threshold can make the buffer unable to rise at all and the boundary chain closed."""
     nu_raw = np.asarray(nu_raw, float)
@@ -198,7 +199,7 @@ class TRSolution:
 def van_loan_integrals(A: np.ndarray, w: float):
     """I1 = int_0^w e^{As} ds, I2 = int_0^w s e^{As} ds (Van Loan 1978, exp of
     [[A, I, 0], [0, 0, I], [0, 0, 0]] w). Valid for singular and defective A.
-    Same construction as bbsolver.van_loan_integrals (v5); not in TR."""
+    Same construction as bbsolver.van_loan_integrals; not in TR."""
     k = A.shape[0]
     if k == 0:
         z = np.zeros((0, 0), dtype=complex)
@@ -221,8 +222,7 @@ class _RangeSol:
     method 'eig'  : TR p. 8 literally: eigenvectors Xi_h, f = A_h diag(exp(Gamma_h x)) C_h, with the
                     App. 1 Step 1 scaling (reference end x_h^+ for Re gamma > 0, x_h^- otherwise).
                     Fails (TRSolverError) when the eigenvectors are not independent.
-    method 'schur': inference, the v5 numerics of bbsolver (Gershwin-Tan patch) applied to the
-                    range: ordered complex Schur L = Q T Q^H with the eigenvalues Re <= tau first,
+    method 'schur': inference, the numerics of bbsolver applied to the range: ordered complex Schur L = Q T Q^H with the eigenvalues Re <= tau first,
                     tau in (0.25/w, 2/w) at the largest gap; the Sylvester equation
                     T11 X - X T22 = -T12 decouples the blocks, so that
                         f_Psi(x) = W1 e^{T11 (x - x^-)} c1 + W2 e^{T22 (x - x^+)} c2,
@@ -292,10 +292,10 @@ class _RangeSol:
         Ucons = np.zeros((0, m)) if legacy_basis else conservation_vectors(r.Q, nu, P)
         self.n_conservation, self.conservation_residual = len(Ucons), float("nan")
         if len(Ucons):
-            # T16: the exact zeros of L (one per closed class of the interior chain) deflated before Schur
+            # the exact zeros of L (one per closed class of the interior chain) deflated before Schur
             W1, W2, T11, T22, k, tau, g, res, _ = deflated_modes(L, Ucons, w)
             self.conservation_residual = res
-        else:                                          # legacy (before T16): Schur of the whole L
+        else:                                          # legacy: Schur of the whole L, no deflation
             g = np.linalg.eigvals(L)
             cands = np.linspace(0.25 / w, 2.0 / w, 50)
             tau = cands[int(np.argmax([np.min(np.abs(g.real - t)) for t in cands]))]
@@ -348,7 +348,7 @@ def _mass_row(B1, G_L, rs, off, nC):
 
 
 def _closure_app1(B3, B1, G_L, rs, off, nC):
-    """TR App. 1 Steps 3-7 as in trsolver before T16 (legacy): remove the first row of B3, fix the constant of
+    """TR App. 1 Steps 3-7 as in the first version of trsolver (legacy): remove the first row of B3, fix the constant of
     largest modulus in the SVD null vector (inference), solve, normalise."""
     U, sv, Vh = np.linalg.svd(B3)
     s_max = sv[0] if len(sv) and sv[0] > 0 else 1.0
@@ -375,7 +375,7 @@ def _closure_app1(B3, B1, G_L, rs, off, nC):
 
 
 def _closure_lstsq(B3, B1, G_L, rs, off, nC):
-    """Ablation V2 (the closure of bbsolver after its T15): the threshold equations B3 C = 0 (one exact
+    """Ablation V2 (the closure of bbsolver): the threshold equations B3 C = 0 (one exact
     dependency, TR p. 10) and the normalisation (TR Sec. 2.4.3) in one system, rows normalised, columns
     equilibrated, least squares. Equilibration matters because the SVD rank cut is not invariant to the scale of
     the constants (a boundary-layer mode has a tiny column and a huge constant); the normalisation row keeps every
@@ -423,7 +423,7 @@ def _equilibrated(B3, floor=None):
 def _closure_app1_eq(B3, B1, G_L, rs, off, nC):
     """Ablation V1: App. 1 Steps 3-7 on the column-equilibrated B3 (columns scaled by their own norm, floored).
     Accurate at zero mean drift with thresholds, but refuses blocks where a column of B3 vanishes in exact
-    arithmetic (T16 comparison, docs/T16-trsolver.md)."""
+    arithmetic (docs/trsolver-numerics.md, Sec. 3)."""
     cs = _equilibrated(B3)
     Bs = B3 / cs
     U, sv, Vh = np.linalg.svd(Bs)
@@ -447,7 +447,7 @@ def _closure_app1_eq(B3, B1, G_L, rs, off, nC):
 
 def _closure_null(B3, B1, G_L, rs, off, nC):
     """Ablation V3: null vector of the column-equilibrated B3 (own norms, floored) by SVD, then normalisation.
-    Same refusals as V1 (T16 comparison)."""
+    Same refusals as V1 (docs/trsolver-numerics.md, Sec. 3)."""
     cs = _equilibrated(B3)
     Bs = B3 / cs
     U, sv, Vh = np.linalg.svd(Bs)
@@ -464,12 +464,12 @@ def _closure_null(B3, B1, G_L, rs, off, nC):
 
 
 def _closure_null_mass(B3, B1, G_L, rs, off, nC):
-    """Default closure (T16, inference). TR App. 1 fixes one constant and solves the threshold equations with one
+    """Default closure (inference). TR App. 1 fixes one constant and solves the threshold equations with one
     row removed; here the null vector of B3 (one exact dependency, TR p. 10) is taken from the SVD of B3 / cs and
     then normalised (TR Sec. 2.4.3). Column scales cs_c = max(|B3_c|, (max|B3| / max|m|) |m_c|), m = mass of each
     constant: a column that is zero in B3 in exact arithmetic but carries mass (a mode that satisfies the
     threshold equations by itself) keeps its mass scale, while a column small in both (a boundary-layer mode of a
-    tiny kept drift) is equilibrated. Measured against the other closures in docs/T16-trsolver.md."""
+    tiny kept drift) is equilibrated. Measured against the other closures in docs/trsolver-numerics.md."""
     m = np.abs(_mass_row(B1, G_L, rs, off, nC))
     nb = np.linalg.norm(B3, axis=0)
     cs = np.maximum(nb, (nb.max() / max(m.max(), np.finfo(float).tiny)) * m)
@@ -497,9 +497,9 @@ def solve_tr(model: TRModel, *, method: str = "schur", legacy_basis: bool = Fals
     """Solve the TR model (Secs. 2.4.1-2.4.3, App. 1). `method` selects the interior solution of
     each range (see _RangeSol): "schur" (default) or "eig" (TR p. 8 / App. 1).
 
-    T16 (inference, from bbsolver T15): with method "schur" the exact zeros of each range's L are deflated
+    Numerics (inference, the same as bbsolver): with method "schur" the exact zeros of each range's L are deflated
     (numerics.deflated_modes) and the closure is `closure` (default "null_mass", see _closure_null_mass;
-    "lstsq", "app1_eq", "null" are the ablation variants). legacy_basis=True gives the solver before T16:
+    "lstsq", "app1_eq", "null" are the ablation variants). legacy_basis=True gives the first version:
     Schur of the whole L and the App. 1 closure (to be combined with drift_tol=1e-6 in the builders for the
     old classification; the requalification rule of classify_drift is always applied)."""
     lay = model.layout
