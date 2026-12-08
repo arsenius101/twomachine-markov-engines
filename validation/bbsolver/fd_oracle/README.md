@@ -189,7 +189,7 @@ the measured orders (1 and 2), exact flow conservation and unit mass of the disc
 
 ## 9. Open work
 
-- A closed form of the two-state block with operation-dependent failures
+- Not pursued: a closed form of the two-state block with operation-dependent failures
   (Gershwin & Schick 1980; Wijngaard 1979), as a second, analytic reference.
 - Done since: the oracle is the ground truth of the literal-TG study (`../naive_tg`), the stress
   benchmark (`../stress`) and the heuristics study (`../drift_tau`).

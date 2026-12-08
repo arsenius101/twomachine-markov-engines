@@ -373,7 +373,7 @@ Details: [`large_state`](../validation/bbsolver/large_state/README.md).
 ## 6. What is not established
 
 - **No proof for all inputs.** All of the above is evidence on finite sets.
-- **No comparison with a published closed formula** for two-state machines (Gershwin and Schick [12]); planned. The
+- **No comparison with a published closed formula** for two-state machines (Gershwin and Schick [12]); not planned. The
   comparisons with the source paper are those of 4.3.
 - **Long lines** are outside this manual, which is about the two-machine block only. For the accuracy of the method
   that chains blocks into lines, see
