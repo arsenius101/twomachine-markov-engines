@@ -22,6 +22,8 @@ validated against a discrete-event simulator.
 Both engines solve the published equations; the numerics differ from the papers. Every deviation is marked
 "inference" in the code.
 A worked, step-by-step introduction to the dichotomic form is in `docs/dichotomic-form-lecture.md`.
+How bbsolver was tested, why, and what the results mean is explained for non-specialists in
+`docs/bbsolver-validation-manual.md`.
 
 - **Ordered Schur form + Sylvester equation, dichotomic form.** Decaying modes are anchored at the lower end of
   each range and growing modes at the upper end, so no exponential exceeds e² whatever the buffer size. No

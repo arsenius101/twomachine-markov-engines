@@ -1,0 +1,391 @@
+# bbsolver: how it was tested, and what the results mean
+
+A manual for readers who are not specialists in numerical analysis. Status: 8 December 2026.
+
+**Where the evidence lives.** Each study has its scripts, stored results and technical README under
+[`validation/bbsolver`](../validation/bbsolver/README.md); the automated tests are in `tests/`. The simulator used in
+Section 4.4 is not part of this repository: its estimates are stored with the results.
+
+---
+
+## 0. The answer in one page
+
+bbsolver is a calculator for the smallest piece of a production line: **machine, buffer, machine**. It predicts how
+much the pair produces and how full the buffer is, without simulating.
+
+| Question a user may ask | Short answer | Section |
+|---|---|---|
+| Does it solve the equations correctly? | Yes, to about 10⁻¹⁰ on the production rate for the blocks checked against an independent exact-type reference | 4.5 |
+| Do the equations describe the machine–buffer–machine system? | It agrees with simulation within statistical noise | 4.4 |
+| Does it survive extreme inputs? | 12 326 stress blocks solved, none refused; where it could be checked, the error on P never exceeded 5·10⁻⁸ | 4.7 |
+| Is the extra numerical machinery needed? | Yes: remove any main ingredient and some blocks fail, sometimes without any alarm | 4.6, 4.9 |
+| Is it proven correct for every input? | **No.** Testing gives evidence, not proof. Section 6 lists what is still open | 6 |
+
+---
+
+## 1. What bbsolver computes
+
+Material flows like a liquid. The first machine pours into a tank (the buffer, of size N); the second drains it.
+Each machine switches at random between conditions (working, slowed, broken, under repair), each with its own speed.
+
+- The tank cannot overflow: when it is full the first machine is **blocked**.
+- The tank cannot go negative: when it is empty the second machine is **starved**.
+
+| Symbol | Name | Plain meaning |
+|---|---|---|
+| P | production rate | average amount produced per unit of time |
+| n̄ | mean buffer level | how full the tank is on average |
+| p₀, p_N | empty / full probability | fraction of time the tank is empty / full |
+| N | buffer size | capacity of the tank |
+| ΔP | error on P | difference from a reference value |
+
+The model is that of Tan and Gershwin [1], called **TG** below.
+
+---
+
+## 2. Why so much testing
+
+### 2.1 Two different questions
+
+The literature on computer models separates two questions [2, 3]:
+
+- **Verification:** did we solve the equations correctly? This is a question about mathematics and code.
+- **Validation:** are those equations a good enough picture of the system, for the use we have in mind?
+
+A solver can pass one and fail the other. The tests below are labelled accordingly.
+
+### 2.2 The problem of knowing the right answer
+
+To test a program one needs something that says what the right output is: a *test oracle*. For most inputs of
+bbsolver nobody knows the answer in advance. This is the classical **oracle problem** of software testing [4]. The
+usual ways around it are all used here:
+
+| Way around it | Idea | Used in |
+|---|---|---|
+| special cases solvable by hand | compare with pencil and paper | 4.1 |
+| relations that must always hold | no need to know the answer, only how answers relate [5] | 4.2 |
+| published examples | compare with other authors | 4.3 |
+| an independent program | two routes should reach the same number | 4.4, 4.5 |
+
+### 2.3 Why the mathematics is delicate
+
+The textbook solution contains a matrix exponential, e^{ΛN}. Computing matrix exponentials reliably is a well-known
+difficulty [6]. Here exponentials can reach astronomically large values and, with identical machines, two ingredients
+of the solution become indistinguishable. The companion note
+[`dichotomic-form-lecture.md`](dichotomic-form-lecture.md) shows both problems with small examples. This is why
+agreement on a few comfortable cases would say little.
+
+### 2.4 What the literature does and does not justify
+
+The references explain **which kinds of test** are meaningful. They do **not** prescribe our list of cases, the number
+of blocks, the ranges of rates or the tolerances. Those are choices of this project, made to hit the known weak points.
+
+---
+
+## 3. The ladder of evidence
+
+Each step answers a question that the previous one leaves open.
+
+| Step | Question | Kind |
+|---|---|---|
+| 4.1 Hand-solvable case | Is it right where anyone can check? | verification |
+| 4.2 Identities | Does it respect laws that must hold? | verification |
+| 4.3 Published examples | Does it match the source paper? | verification / model |
+| 4.4 Simulation | Does it match a simulated system? | validation of the model equations |
+| 4.5 Deterministic reference | How many digits are right? | verification |
+| 4.6 Textbook formulas as written | Was a new numerical method needed? | motivation |
+| 4.7 Random stress | Does it hold on cases nobody hand-picked? | robustness |
+| 4.8 Two tuning choices | Do arbitrary-looking settings matter? | sensitivity |
+| 4.9 Removing ingredients | Is each part necessary? | design justification |
+| 4.10 Theory and failure policy | Why does it work, and what if it does not? | explanation / safety |
+
+---
+
+## 4. The tests
+
+### 4.1 A case you can solve by hand
+
+The second machine always works at speed 1. The first alternates between speed 2 and 0 (failure rate α, repair rate
+β, failures independent of the buffer). Pencil and paper give:
+
+| Case | By hand | bbsolver |
+|---|---|---|
+| α = 1, β = 3, N = 100 | p_N = 0.5, n̄ = 99.75 | 0.500000000000, 99.750000000000 |
+| α = β = 1, N = 10 | p₀ = p_N = 1/22, n̄ = 5 | 0.04545454545…, 5.000000000000 |
+
+```python
+from bbsolver import solve_block
+s = solve_block([2, 0], [[0, 1], [3, 0]], [1], [[0]], 100, operation_dependent=False)
+print(s.nbar, s.p_full)
+```
+
+*Meaning.* The first case is a tank that is nearly always full; the second is perfectly balanced, the situation where
+the textbook formula breaks down. Run on 8 December 2026; this check is not part of the automated tests.
+
+### 4.2 Laws that must hold
+
+*Rationale.* One need not know P to know that some relations must be true [5].
+
+| Law | In words | How it was tested | Result |
+|---|---|---|---|
+| conservation of flow | what goes in comes out | 5 reference blocks | difference < 10⁻¹² |
+| probabilities | add up to 1, none negative | 5 reference blocks | within 10⁻¹² |
+| physics of the boundaries | the tank cannot be empty while it is filling | 5 reference blocks | exact |
+| reversal | swap the machines and read the tank upside down: same P | 40 random blocks | within 10⁻⁹ |
+| independent failures | if failures ignore the buffer, each machine behaves as if alone | 20 random blocks | within 10⁻¹² |
+| huge buffer | P tends to the capacity of the slower machine | N = 500 and 2000 | within 10⁻¹⁰ |
+| bigger buffer | never hurts production | N = 1 to 50 | strictly increasing |
+| crossing the balance point | no jump when the two speeds become equal | 18 speeds around balance | smooth |
+
+Reversal is a classical property of production lines, proved by Muth [7] for lines of discrete parts. For the present
+model we did not take it from a proof: we use it as an expected symmetry and check it numerically.
+
+*Meaning.* A solver with a sign error or a swapped index would almost surely break one of these.
+*Limit.* A program can respect all the laws and still give wrong numbers.
+
+### 4.3 The examples of the source paper
+
+*Rationale.* TG is the model being implemented, so its own examples are the natural first target.
+
+- **TG example (Sec. 5), N = 17, upstream speed 0.9 / 1.0 / 1.2.** The three values cover the three regimes: first
+  machine slower, balanced, faster. The balanced one creates states in which the level does not move.
+  P = 0.8107, 0.8779, 0.9011. These values are frozen in the tests so that later changes cannot alter them unnoticed.
+- **TG figures 6, 12, 13, 15, 16.** The paper gives plots, not tables, so values were read from labels and axes. The
+  ranges are consistent.
+
+Two sentences of the paper, as we read them, do not match:
+
+- Fig. 12: the direction of the trend of the mean level for the upstream machine. Simulation agrees with bbsolver.
+- Fig. 16: the best buffer position (4 for bbsolver, 5 in the text), with P = 0.9265 against 0.9261.
+
+Our explanations (a swapped label, a sentence carried over from Fig. 15) are **inference**.
+
+*Limit.* Reading values from plots gives two or three digits at most.
+
+### 4.4 Comparison with simulation
+
+*Rationale.* A simulator follows the system event by event and uses none of the solver's equations. It is the usual
+way to check an analytical model [3]. Its answers are statistical, so each comes with a **confidence interval** (CI):
+a band that reflects the noise of a finite run.
+
+**Protocol.** The project simulator (pyDEScont), 5 independent runs of 10⁶ time units, warm-up 10⁵, 95 % CI.
+
+**Cases, and why.**
+
+| Blocks | Why |
+|---|---|
+| TG example at three speeds | the three regimes, including the balanced one |
+| TG Fig. 12 corners | repair and failure times that are not "memoryless" (Erlang phases) |
+| three random blocks with 5 × 4 states | reduced speeds and many states, as appear when blocks are chained into long lines |
+| two-state equal speeds; three-state partial speeds | the smallest cases of the two features above |
+
+**Result.** 11 different blocks, 22 comparisons (P and n̄): **21 inside the CI**. (The study README counts 14 blocks and
+27 of 28, because the three TG blocks appear twice.) Example: TG example at speed 1.2,
+bbsolver P = 0.90114, simulation 0.90067 ± 0.00166.
+
+*Meaning.* With 95 % intervals, about one miss in twenty is expected by chance, so this is what a correct model looks
+like.
+
+*Limit.* The CI on P is between ±0.0005 and ±0.0024. An error of 0.0001 would be invisible. Hence the next step. A
+study of how large an error the simulation could detect is still open.
+
+A second, smaller event-by-event simulator written for the tests (`tests/oracle.py`) is also run automatically.
+
+### 4.5 A deterministic reference: counting the correct digits
+
+*Rationale.* Cut the tank into many thin slices. The system then becomes an ordinary finite Markov chain, which can be
+solved without random noise. Thinner slices give a better answer, and the way the answer improves is predictable, so
+one can extrapolate to infinitely thin slices (Richardson extrapolation [8]). Checking that the error shrinks at the
+predicted speed is the standard way to verify scientific code [2].
+
+The reference program imports nothing from bbsolver.
+
+**Result on 12 blocks.**
+
+| Quantity | Largest difference |
+|---|---|
+| P | 3.5·10⁻¹¹ |
+| n̄ / N | 9·10⁻¹⁰ |
+| probability of each machine condition | 2·10⁻⁷, within the reference's own error |
+
+*Meaning.* On P the two independent routes agree to about ten digits. The simulation could only confirm three.
+
+*Limit.* Both programs start from the same description of the model. If that description were wrong, both would be
+wrong together; this is what 4.4 covers. The convergence of the sliced model was measured, not proved.
+
+### 4.6 Why not just program the textbook formulas?
+
+*Rationale.* If the formulas of the paper, typed as they are, worked well enough, the extra machinery would be
+pointless. So we did type them, in two variants, and compared on 160 blocks: buffer sizes 1 to 10 000, up to 400
+states, speeds from 10 % apart to 10⁻¹² apart.
+
+| Method | Correct (error ≤ 10⁻⁶) |
+|---|---|
+| bbsolver | **160 of 160** |
+| formulas as written, variant A (eigenvectors) | 94 of 160 |
+| formulas as written, variant B (matrix exponential) | 95 of 160 |
+
+Both variants agree with bbsolver on comfortable cases, so the failures belong to the formulas, not to a typing
+mistake. They fail when the exponentials become too large, which happened with buffers as small as 10. In one case
+(identical machines) variant A gave a **wrong answer with all internal checks clean**.
+
+*Meaning.* The naive route fails on realistic inputs, and not always visibly. The remedy used by bbsolver is known
+for fluid queues [9, 10]; it is not our invention.
+
+### 4.7 Random stress test
+
+*Rationale.* Hand-picked cases carry the author's blind spots. Random cases, drawn to target weak points, do not.
+
+| Family | Blocks | Weak point targeted |
+|---|---|---|
+| dense | 4 000 | rates spread over a factor of a million, buffers 0.1 to 10 000 |
+| balance | 2 000 | speeds almost, but not exactly, equal |
+| zheavy | 1 500 | many states in which the level does not move |
+| erlang | 1 500 | many nearly identical internal values |
+| identical | 1 000 | two equal machines |
+| from line decomposition | 2 326 | the blocks that the line-level method really asks for |
+
+**Result.**
+
+- 12 326 blocks: **none refused**.
+- 11 826 pass the strict benchmark checks. Most of the other 500 carry a tiny leftover imaginary part, a rounding
+  trace.
+- All 2 326 blocks coming from line decomposition pass.
+- 800 blocks were also sent to the deterministic reference, which could judge 720. Typical (median) error on P between
+  10⁻¹⁴ and 10⁻¹¹ depending on the family, largest 4.7·10⁻⁸.
+
+*Meaning.* On the inputs that matter in practice there were no alarms. On artificially harsh inputs some digits are
+lost, and the solver says so.
+
+*Limit.* For the blocks the reference could not resolve, only the solver's own checks are available.
+
+### 4.8 Two choices that look arbitrary
+
+**When are two speeds "equal"?** If speeds differ by less than 10⁻⁸ (relative), bbsolver treats them as equal.
+Too large a threshold changes the model; too small a threshold amplifies rounding. The value was chosen by measuring
+both effects on four blocks.
+
+- Worst error with 10⁻⁸: 4·10⁻⁹ on P, 4·10⁻⁸ on n̄/N.
+- With no threshold at all: errors up to 0.19 on P (a quantity that is below 1 in these cases).
+- On 113 fresh blocks, with the evaluation rules written down before running: worst error 8·10⁻¹⁰.
+
+**Where is the cut τ?** (see the lecture note). On 110 blocks every sensible choice gave the same results to
+better than 10⁻¹². A deliberately bad choice failed on 36.
+
+*Meaning.* Both settings are heuristics. Their effect is measured, and small inside the sensible range.
+
+### 4.9 Removing one ingredient at a time
+
+*Rationale.* An ingredient is justified if taking it away does harm. Each version below differs from bbsolver in one
+switch; 4 606 blocks.
+
+| Removed ingredient | In words | Example of the damage |
+|---|---|---|
+| two-sided form | measure each exponential from the convenient end | 388 of 400 "dense" blocks fail |
+| Schur basis | a robust set of building directions instead of eigenvectors | 117 of 400 Erlang blocks fail |
+| Van Loan integrals [11] | averages computed without dividing by zero | undefined on all 400 identical-machine blocks |
+| equal-speed threshold | see 4.8 | 78 of 400 balance blocks fail, 38 without any alarm |
+
+The full solver fails on none of these sets (error above 10⁻⁶).
+
+**A defect found this way.** The first run showed that, for identical machines, bbsolver itself had an error on the
+mean level of up to 5·10⁻⁴ of the buffer size. By symmetry the answer must be exactly half full, so the error was
+unmistakable. The cause was that a quantity which is exactly zero in theory (it expresses conservation of flow) was
+computed only approximately. It is now imposed exactly, and the error is below 4·10⁻⁹.
+
+*Meaning.* This is the best argument for the whole exercise: earlier tests had passed with the defect in place.
+
+### 4.10 Theory, and what happens when something goes wrong
+
+**Theory checks.** Four mathematical statements behind the method (conservation, balance of the free machines, the
+balanced case, one redundant boundary equation) are checked numerically in `tests/test_theory.py`; proofs and open
+points are in [`bbsolver-theory.md`](bbsolver-theory.md).
+
+**Failure policy.** bbsolver never silently "fixes" a result.
+
+| Outcome | Meaning for the user |
+|---|---|
+| error with a message | the input has no solution as posed, or a system is singular |
+| result with status `warning` | solved, but a check is out of tolerance: look at `diag["issues"]` |
+| result with status `ok` | all checks passed |
+
+`ok` is not a certificate. An error that is small enough can pass every check.
+
+---
+
+## 5. Automated tests
+
+`python -m pytest`, run on 8 December 2026 on commit `966adbb`: **154 passed**, with warnings treated as errors.
+
+| Tests | Number |
+|---|---|
+| directly about bbsolver (8 files) | 127 |
+| threshold solver (`tests/test_tr.py`) | 26 |
+| agreement of the two solvers (`tests/test_baseline.py`) | 1 |
+
+---
+
+## 6. What is not established
+
+- **No proof for all inputs.** All of the above is evidence on finite sets.
+- **No comparison with a published closed formula** for two-state machines (Gershwin and Schick [12]); planned.
+- **Statistical power of the simulation comparison** not quantified; planned.
+- **Real factories.** Nothing here shows that a given plant behaves like this Markov fluid model. That needs plant
+  data.
+- **Very large state spaces** (above about 400 joint states) and speed as a function of size are not studied
+  systematically.
+- **Long lines.** This manual is about the two-machine block only. The accuracy of methods that chain blocks into
+  lines is a separate question.
+- **Simulation not repeatable from here.** The simulator is not in this repository; only its stored estimates are.
+
+---
+
+## 7. Reproducing the results
+
+From the root of this repository:
+
+```bash
+python -m pytest                                                   # automated tests
+python validation/bbsolver/des_and_paper/run_bbsolver_vs_des.py    # against stored simulation results (4.3, 4.4)
+python validation/bbsolver/fd_oracle/run_fd_oracle.py 200          # deterministic reference (4.5)
+python validation/bbsolver/naive_tg/run_naive.py                   # textbook formulas (4.6)
+python validation/bbsolver/stress/run_stress.py A B                # stress test (4.7)
+python validation/bbsolver/drift_tau/run_drift_tau.py              # two settings (4.8)
+python validation/bbsolver/ablation/run_ablation.py                # removing ingredients (4.9)
+```
+
+Run times go from seconds to about 45 minutes; each folder's `README.md` gives them.
+
+---
+
+## 8. References
+
+"Record checked" means that we verified that the work exists and what it covers from its record, abstract or front
+matter, without reading it in full.
+
+1. B. Tan, S. B. Gershwin. Modeling and analysis of Markovian continuous flow production systems with a finite buffer.
+   MIT ORC working paper ORC-381-07 (2007). Published version: *Int. J. Prod. Econ.* (2009),
+   doi 10.1016/j.ijpe.2008.05.022.
+2. W. L. Oberkampf, C. J. Roy. *Verification and Validation in Scientific Computing.* Cambridge University Press,
+   2010. Record checked.
+3. R. G. Sargent. Verification and validation of simulation models. *J. of Simulation* 7 (2013) 12–24,
+   doi 10.1057/jos.2012.20. Record checked.
+4. E. T. Barr, M. Harman, P. McMinn, M. Shahbaz, S. Yoo. The oracle problem in software testing: a survey.
+   *IEEE Trans. Software Eng.* 41 (2015) 507–525, doi 10.1109/TSE.2014.2372785. Record checked.
+5. S. Segura, G. Fraser, A. B. Sánchez, A. Ruiz-Cortés. A survey on metamorphic testing. *IEEE Trans. Software Eng.*
+   42 (2016) 805–824, doi 10.1109/TSE.2016.2532875. Record checked.
+6. C. Moler, C. Van Loan. Nineteen dubious ways to compute the exponential of a matrix, twenty-five years later.
+   *SIAM Review* 45 (2003) 3–49. Record checked.
+7. E. J. Muth. The reversibility property of production lines. *Management Science* 25 (1979) 152–158,
+   doi 10.1287/mnsc.25.2.152. Record checked.
+8. L. F. Richardson. The approximate arithmetical solution by finite differences of physical problems.
+   *Phil. Trans. R. Soc. A* 210 (1911). Classical reference, not rechecked.
+9. N. Akar, K. Sohraby. Infinite- and finite-buffer Markov fluid queues: a unified analysis. *J. Appl. Prob.* 41
+   (2004) 557–569, doi 10.1239/jap/1082999086.
+10. H. E. Kankaya, N. Akar. Solving multi-regime feedback fluid queues. *Stochastic Models* 24 (2008) 425–450,
+    doi 10.1080/15326340802232285.
+11. C. F. Van Loan. Computing integrals involving the matrix exponential. *IEEE Trans. Automatic Control* 23 (1978)
+    395–404, doi 10.1109/TAC.1978.1101743. As cited in the project documents.
+12. S. B. Gershwin, I. C. Schick. Continuous model of an unreliable two-stage material flow system with a finite
+    interstage buffer. MIT Laboratory for Information and Decision Systems, report LIDS-R-1039 (1980). Checked only
+    through citations in other works.
