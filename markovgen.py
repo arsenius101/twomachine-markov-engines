@@ -1,6 +1,6 @@
 """markovgen.py - generators of continuous-time Markov chains (shared by the engines).
 
-generator_from_rates is copied unchanged from split-merge-flowline/spec.py.
+generator_from_rates: generator of a continuous-time Markov chain from its off-diagonal rates.
 """
 import numpy as np
 

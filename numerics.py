@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-numerics.py - shared numerics of the two-machine engines (task T16).
+numerics.py - shared numerics of the two-machine engines.
 
 conservation_vectors : the exact left null vectors of an interior matrix Lambda (one per closed class of the
                        interior chain), from the generator alone.
 deflated_modes       : basis of the interior solution with every exact zero of Lambda deflated before the
                        ordered Schur form (generalises bbsolver.dichotomic_modes from one to k zeros).
 
-Theory (docs/theory-tr.md, inference extended from split-merge-flowline docs/bbsolver-theory.md, P1):
+Theory (inference; docs/trsolver-numerics.md, Sec. 2):
 Lambda = D^-1 (Q^T_PsiPsi + Q^T_PsiZ Omega), Omega = -(Q^T_ZZ)^-1 Q^T_ZPsi, D = diag(nu_Psi). For every y with
 Q y = 0 (a harmonic function of the interior chain), u = nu_Psi * y_Psi satisfies u^T Lambda = 0: the proof of
 P1 goes through with 1 replaced by y. The space {y : Q y = 0} has one dimension per closed communicating class;

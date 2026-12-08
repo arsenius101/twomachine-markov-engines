@@ -1,8 +1,8 @@
-"""T16: the closures of trsolver compared on exact references (docs/T16-trsolver.md, Sec. 3).
+"""The closures of trsolver compared on exact references (docs/trsolver-numerics.md, Sec. 3).
 
 Sets: identical machines with 0, 1, 2 transparent thresholds (nbar = N/2 exactly); shared repairman (TR Sec. 3.2,
-three parameter sets, t = 0..100 step 5) against the legacy solver; balance 221 / 349 against the oracle
-(split-merge-flowline T6); the 6 requalified blocks and 5 families x 40 blocks (with and without a threshold)
+three parameter sets, t = 0..100 step 5) against the legacy solver; balance 221 / 349 against the values of a
+deterministic discretised-level oracle; the 6 requalified blocks and 5 families x 40 blocks (with and without a threshold)
 against bbsolver. Prints, per closure, the worst deviation and the number of refused models.
 Usage: python validation/closure_comparison.py
 """

@@ -1,6 +1,6 @@
-"""Task T16: trsolver with the bbsolver T15 numerics (deflation of the exact zeros, null-vector closure,
-requalification). Exact references only: bbsolver (oracle-verified in split-merge-flowline), symmetry, model
-identities, and the oracle values of two balance blocks (split-merge-flowline T6 adjudication)."""
+"""trsolver with the bbsolver numerics (deflation of the exact zeros, null-vector closure, requalification).
+Exact references only: bbsolver, symmetry, model identities, and the values of two balance blocks computed with a
+deterministic discretised-level oracle (error estimate <= 3e-15 on P; the oracle is not in this repository)."""
 import warnings
 
 import numpy as np
@@ -66,7 +66,7 @@ def test_tg_model_equals_bbsolver_with_and_without_transparent_thresholds(fam):
 
 @pytest.mark.parametrize("seed", [229, 1323, 1333, 1560, 1619, 1911])
 def test_requalified_blocks(seed):
-    """The 6 blocks refused before split-merge-flowline T9 (kept drift 1e-14 .. 1e-10)."""
+    """Blocks whose only filling state has a drift of 1e-14 .. 1e-10 (requalification rule)."""
     b = make("balance", seed)
     r = bb.solve_block(*_args(b), warn=False)
     s = _solve(tr.tg_model(*_args(b)))
@@ -83,7 +83,7 @@ def test_kept_drift_blocks_against_the_oracle(seed, p_oracle):
 # ---------------------------------------------------------------- zero mean drift
 @pytest.mark.parametrize("seed", [373, 48, 247, 399])
 def test_identical_machines_symmetric_level_with_thresholds(seed):
-    """Identical machines: nbar = N/2 exactly (x -> N - x with the machines exchanged). Before T16 trsolver
+    """Identical machines: nbar = N/2 exactly (x -> N - x with the machines exchanged). Without the deflation trsolver
     was off by up to 4.7e-4 N and refused block 48 with a threshold."""
     b = make("identical", seed)
     for th in ((), (b["N"] / 3,), (b["N"] / 5, b["N"] / 2)):

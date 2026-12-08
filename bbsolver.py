@@ -13,10 +13,9 @@ Tan & Gershwin, ORC-381-07 (referred to as "TG" below):
     closure               TG eqs. (44), (46)
     performance           TG eqs. (47), (48)
 
-The numerical formulation is the one of BBsolver_Opus_v5 (ordered Schur form +
-Sylvester equation + Van Loan integrals, absolute drift threshold), with the
-zero eigenvalue of flow conservation deflated and the closure columns
-equilibrated (task T15). It is NOT in TG: it re-expresses the same equations so
+The numerical formulation (ordered Schur form + Sylvester equation + Van Loan
+integrals, absolute drift threshold, exact deflation of the zero eigenvalue of
+flow conservation, column-equilibrated closure) is NOT in TG: it re-expresses the same equations so
 that no exponential larger than e^(tau*N) is ever evaluated and defective
 (balanced) dynamics are handled. The dichotomic form and the Schur + Sylvester
 engine are known for Markov fluid queues (Akar & Sohraby 2004, J. Appl. Prob.
@@ -39,18 +38,18 @@ from typing import Optional
 import numpy as np
 from scipy.linalg import expm, lstsq, schur, solve_sylvester, svd
 
-from markovgen import generator_from_rates  # was: from spec import (split-merge-flowline)
+from markovgen import generator_from_rates
 
-DRIFT_TOL = 1e-8     # |mu_u - mu_d| <= DRIFT_TOL * scale  ->  state treated as Z (inference; T7: was 1e-6)
-# Failure policy (task T9, validation/failure_policy). Thresholds are inference from the T2 benchmark
-# (12 320 solved blocks, oracle on 718): no block produced by the decomposition exceeds any of them, and the
-# only T2 block with |dP| > 1e-8 exceeds two of them.
-TH_RTOL = 1e-7       # issue if |TH_up - TH_down| > TH_RTOL * scale   (T9: was 1e-5, never reached in T2)
+DRIFT_TOL = 1e-8     # |mu_u - mu_d| <= DRIFT_TOL * scale  ->  state treated as Z (inference; see solve_block)
+# Failure policy. The thresholds are inference from a benchmark of 12 326 blocks (10 000 random blocks of five
+# families, see tests/families.py, and 2 326 blocks produced by a decomposition of manufacturing lines), with a
+# deterministic discretised-level oracle on a subset: no decomposition block exceeds any of them.
+TH_RTOL = 1e-7       # issue if |TH_up - TH_down| > TH_RTOL * scale
 MASS_TOL = 1e-8      # issue if |total mass - 1| > MASS_TOL
 NEG_TOL = 1e-9       # issue if a probability is below -NEG_TOL (never clipped)
-IMAG_TOL = 1e-6      # issue if the imaginary part of a result exceeds this (T9: was 1e-9, 473 false alarms in T2)
+IMAG_TOL = 1e-6      # issue if the imaginary part of a result exceeds this (1e-9 gave 473 false alarms)
 COND_WARN = 1e10     # issue if the closure system is worse conditioned than this
-ERR_IND_FACTOR = 20.0  # err_indicator = ERR_IND_FACTOR * eps * cond(closure): indicator of |mass - 1| (T2, T15)
+ERR_IND_FACTOR = 20.0  # err_indicator = ERR_IND_FACTOR * eps * cond(closure): indicator of |mass - 1|
 
 
 class BBsolverError(ValueError):
@@ -171,14 +170,14 @@ def dichotomic_modes(Lam: np.ndarray, u: np.ndarray, N: float, tau_candidates=No
     Spectrum of T11: Re z <= tau (anchored at 0); of T22: Re z > tau (anchored at N); Lam W1 = W1 T11 and
     Lam W2 = W2 T22. Ordered complex Schur form + Sylvester decoupling (Kankaya & Akar 2008, App. B).
 
-    deflate (task T15, inference): u = (mu_u - mu_d) on the UD states is an exact left null vector of Lambda
+    deflate (inference): u = (mu_u - mu_d) on the UD states is an exact left null vector of Lambda
     (u^T Lambda = 0 follows from the zero row sums of Q and the definition of Omega, TG eqs. 9-10: it is flow
     conservation, sum_s d_s f_s(x) constant). A pivoted Gauss transform E with row p equal to u^T / u_p gives
     E Lambda E^-1 = [[L2, g], [r, 0]] (coordinate p last) with r = 0 in exact arithmetic; r is set to zero and
     its size returned as `conservation_residual` (relative to |Lambda|). The Schur form is then computed on
     L2 only, so the zero eigenvalue of Lambda is exact. Without it the zero is computed with an error of order eps |Lambda| for a
     simple zero and sqrt(eps |Lambda|) for the double zero of zero mean drift; the error grows like (z N)^2 in
-    nbar (task T6: |nbar/N - 1/2| up to 5.3e-4 on identical machines).
+    nbar (measured: |nbar/N - 1/2| up to 5.3e-4 on identical machines, where nbar = N/2 exactly).
 
     Returns W1, W2, T11, T22, k, tau, eigenvalues, conservation_residual.
     """
@@ -197,7 +196,7 @@ def dichotomic_modes(Lam: np.ndarray, u: np.ndarray, N: float, tau_candidates=No
     # coordinate p is u^T f / u_p. E Lambda E^-1 changes row p (u^T Lambda / u_p = 0) and subtracts from every
     # row a bounded multiple of its column p, so a graded Lambda (one huge row from a tiny kept drift) stays
     # graded. A dense orthogonal reflector would spread an absolute error eps |Lambda| over the slow block
-    # (block balance/1323 of T9: |Lambda| = 3e15, mass error 0.6).
+    # (measured on a block with a kept drift of 1.6e-14: |Lambda| = 3e15, mass error 0.6).
     pv = int(np.argmax(np.abs(u)))
     a = u / u[pv]
     a[pv] = 0.0
@@ -281,29 +280,28 @@ def solve_block(mu_u, lam_u, mu_d, lam_d, N, *, psi_u=None, psi_d=None,
     operation_dependent : when psi is not given, True builds the operation
         dependent rates (`operation_dependent_psi`), False uses psi = lam.
     drift_tol : states with |mu_u - mu_d| <= drift_tol * scale are treated as
-        Z states (inference, from v5), scale = max(1, mu). Two errors compete
-        (task T7, validation/drift_tau): treating a drift delta as zero costs
+        Z states (inference), scale = max(1, mu). Two errors compete: treating a drift delta as zero costs
         about 4 |delta| on nbar/N; keeping a tiny drift in Upsilon/Delta puts
         entries of order lambda/delta in Lambda and costs about eps/|delta|.
         The default 1e-8 (~ sqrt(eps)) minimises the worst case: <= 7.1e-8 on
-        nbar/N, 5.9e-9 on P over the T7 blocks (it was 1e-6: 4.2e-6, 1.2e-7).
-        The flow gap |TH_up - TH_down| measures the first error: in the T7 runs
+        nbar/N, 5.9e-9 on P over a sweep of nearly balanced blocks against the oracle
+        (1e-6 gave 4.2e-6, 1.2e-7). The flow gap |TH_up - TH_down| measures the first error: in that sweep
         |dP| <= 0.4 gap and |dnbar|/N = 2.4 .. 8.7 gap.
         An array of Iu*Id values gives one absolute threshold per joint state
-        (not scaled; used by the per-state experiment of task T9).
+        (not scaled).
     tau_candidates : optional candidate values of the spectral cut tau of the
         dichotomic form; the one farthest from every Re(eigenvalue) of Lambda is
-        used. Default (None): 50 values in [0.25/N, 2/N] (inference, v4).
-        Exposed for the sensitivity study of task T7 (validation/drift_tau).
-    legacy_basis : True reproduces the solver before task T15 (Schur form of the whole Lambda, closure
+        used. Default (None): 50 values in [0.25/N, 2/N] (inference; inside this
+        rule the choice of tau changed results by less than 1e-12 in a sensitivity study).
+    legacy_basis : True reproduces the solver without the deflation (Schur form of the whole Lambda, closure
         columns not equilibrated). Default False: the zero eigenvalue of flow conservation is deflated
         (`dichotomic_modes`) and the closure columns are equilibrated before least squares. Kept for the
         ablation and regression studies only.
     warn : emit `NumericalWarning` when a diagnostic is out of tolerance.
         Results are never clipped or corrected.
 
-    Failure policy (task T9, validation/failure_policy)
-    ---------------------------------------------------
+    Failure policy
+    --------------
     raise `BBsolverError` : invalid input (shapes, negative rates, N <= 0), a structure
         that has no steady state as posed (no filling or no draining state even with
         exact classification; a Z block or a boundary process that cannot be left),
@@ -311,12 +309,12 @@ def solve_block(mu_u, lam_u, mu_d, lam_d, N, *, psi_u=None, psi_d=None,
     status "warning"      : the block is solved but a diagnostic is outside tolerance;
         diag['issues'] lists them (flow_gap, mass, negative, imag, cond, see the
         constants at the top of the module). A `NumericalWarning` is emitted when
-        warn=True. In the T2 benchmark (12 326 blocks) no decomposition block and
+        warn=True. In the benchmark of 12 326 blocks no decomposition block and
         0.6 % of the random blocks were in this state.
     status "ok"           : every diagnostic within tolerance.
     diag['err_indicator'] : 20 * eps * cond(closure), cond of the column-equilibrated system that is
-        solved (task T15; `cond_sys_raw` is the unscaled value). Before T15 it bounded |mass - 1| on every T2
-        block; after T15 on 12 323 of 12 326, the other 3 exceed it by up to 100x at |mass - 1| <= 1.1e-12
+        solved (`cond_sys_raw` is the unscaled value). It bounded |mass - 1| on 12 323 of the 12 326 benchmark
+        blocks; the other 3 exceed it by up to 100x at |mass - 1| <= 1.1e-12
         (well-conditioned closures, error from other stages). An indicator, not a bound on the error of P.
     diag['n_requalified'] : nearly balanced states kept with their exact drift because
         the threshold would have left no filling (or no draining) state.
@@ -349,7 +347,7 @@ def solve_block(mu_u, lam_u, mu_d, lam_d, N, *, psi_u=None, psi_d=None,
         drift_tol = DRIFT_TOL
     if np.ndim(drift_tol) == 0:
         tol = drift_tol * scale
-    else:                                        # T9 experiment: one absolute threshold per joint state
+    else:                                        # one absolute threshold per joint state
         tol = np.asarray(drift_tol, dtype=float).ravel()
         if tol.shape != (S,):
             raise BBsolverError(f"drift_tol: expected a scalar or {S} values, got shape {np.shape(drift_tol)}")
@@ -360,10 +358,10 @@ def solve_block(mu_u, lam_u, mu_d, lam_d, N, *, psi_u=None, psi_d=None,
     S0 = np.concatenate([D, Z]).astype(int)      # states allowed at X = 0
     SN = np.concatenate([U, Z]).astype(int)      # states allowed at X = N
     nU, nD, n = len(U), len(D), len(UD)
-    # T9 (inference): the threshold must not remove every filling (or every draining) state. If it would,
-    # the nearly balanced states of that sign keep their exact drift; the block is then solved as in TG with
-    # exact classification for them (the kept-drift error of task T7 applies). Without this rule 6 of the
-    # 10 000 random T2 blocks were refused although the exact model is well defined.
+    # Requalification (inference): the threshold must not remove every filling (or every draining) state. If
+    # it would, the nearly balanced states of that sign keep their exact drift; the block is then solved as in
+    # TG with exact classification for them (the kept-drift error, see drift_tol, applies). Without this rule
+    # 6 of the 10 000 random benchmark blocks were refused although the exact model is well defined.
     n_requalified = 0
     if nU == 0 and np.any(d[Z] > 0):
         move = Z[d[Z] > 0]
@@ -402,8 +400,8 @@ def solve_block(mu_u, lam_u, mu_d, lam_d, N, *, psi_u=None, psi_d=None,
         raise BBsolverError("singular Z-Z block: some zero-drift states cannot leave Z") from None
     Lam = np.diag(1.0 / d[UD]) @ (QT[np.ix_(UD, UD)] + (QT[np.ix_(UD, Z)] @ Omega if len(Z) else 0.0))
 
-    # --- dichotomic form (inference, v5): f = W1 e^{T11 x} c1 + W2 e^{T22 (x-N)} c2 ----
-    # with the exact zero eigenvalue of flow conservation deflated (task T15)
+    # --- dichotomic form (inference): f = W1 e^{T11 x} c1 + W2 e^{T22 (x-N)} c2 ----
+    # with the exact zero eigenvalue of flow conservation deflated
     W1, W2, T11, T22, k, tau, ev, cons_res = dichotomic_modes(Lam, d[UD], N, tau_candidates, not legacy_basis)
     diag["conservation_residual"] = cons_res
     E1N = expm(T11 * N) if k > 0 else np.zeros((0, 0), dtype=complex)
@@ -458,11 +456,11 @@ def solve_block(mu_u, lam_u, mu_d, lam_d, N, *, psi_u=None, psi_d=None,
     A = np.vstack([H / rs[:, None], norm / nn])
     b = np.zeros(A.shape[0], dtype=complex)
     b[-1] = 1.0 / nn
-    # Columns equilibrated (task T15, inference): the least-squares solver truncates singular values below
+    # Columns equilibrated (inference): the least-squares solver truncates singular values below
     # eps * s_max, which is not invariant to column scaling. A boundary-layer mode (huge |z| from a tiny
     # kept drift) has a tiny column and a huge coefficient; unscaled, its singular value fell below the cut
-    # (raw cond up to 1e16 on the T9 requalified blocks, scaled cond < 4) and lstsq dropped part of the
-    # normalisation (block balance/1323: mass error 0.54).
+    # (raw cond up to 1e16 on the requalified blocks, scaled cond < 4) and lstsq dropped part of the
+    # normalisation (mass error 0.54 on the block with a kept drift of 1.6e-14).
     sv_raw = svd(A, compute_uv=False)
     if legacy_basis:
         cs = np.ones(A.shape[1])
@@ -514,7 +512,7 @@ def solve_block(mu_u, lam_u, mu_d, lam_d, N, *, psi_u=None, psi_d=None,
 
 
 def _issues(g: dict, scale: float) -> list:
-    """Diagnostics outside tolerance (failure policy, task T9). Each entry is 'name: value'.
+    """Diagnostics outside tolerance (failure policy). Each entry is 'name: value'.
 
     The same list is stored in diag['issues'] whether or not warnings are emitted, so callers that
     solve with warn=False (the decomposition) can still read diag['status'].

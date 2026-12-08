@@ -1,10 +1,10 @@
-"""Random block families of the stress benchmark (task T2).
+"""Random block families of the stress benchmark.
 
 Every block is a deterministic function of (family, seed), so any row of the results can be
 regenerated with `make(family, seed)`. Each returns a dict with mu_u, lam_u, mu_d, lam_d, N
 (and psi_u, psi_d = None).
 
-Families (inference: chosen to cover the situations that break direct implementations, T1/T7):
+Families (inference: chosen to cover the situations that break direct implementations):
   dense       2..12 states per machine, rates log-uniform over 6 decades (1e-4 .. 1e2), processing
               rates log-uniform in [0.1, 10] with 30 % down states, N log-uniform in [0.1, 1e4]
   balance     as dense, plus one pair (i, j) with mu_d[j] = mu_u[i] (1 + delta),
