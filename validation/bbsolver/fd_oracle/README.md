@@ -187,10 +187,8 @@ the measured orders (1 and 2), exact flow conservation and unit mass of the disc
 > the normalised mean level, and within the reference's own error (≤ 2·10^-7) on every
 > boundary and state probability (Table X, Fig. Y).
 
-## 9. Open work
+## 9. Later studies
 
-- Not pursued: a closed form of the two-state block with operation-dependent failures
-  (Gershwin & Schick 1980; Wijngaard 1979), as a second, analytic reference.
 - Done since: the oracle is the ground truth of the literal-TG study (`../naive_tg`), the stress
   benchmark (`../stress`) and the heuristics study (`../drift_tau`).
 

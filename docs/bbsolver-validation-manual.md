@@ -373,8 +373,6 @@ Details: [`large_state`](../validation/bbsolver/large_state/README.md).
 ## 6. What is not established
 
 - **No proof for all inputs.** All of the above is evidence on finite sets.
-- **No comparison with a published closed formula** for two-state machines (Gershwin and Schick [12]); not planned. The
-  comparisons with the source paper are those of 4.3.
 - **Long lines** are outside this manual, which is about the two-machine block only. For the accuracy of the method
   that chains blocks into lines, see
   [decomposition-flowlines](https://github.com/arsenius101/decomposition-flowlines).
@@ -438,6 +436,3 @@ matter, without reading it in full.
     doi 10.1080/15326340802232285.
 11. C. F. Van Loan. Computing integrals involving the matrix exponential. *IEEE Trans. Automatic Control* 23 (1978)
     395–404, doi 10.1109/TAC.1978.1101743. As cited in the project documents.
-12. S. B. Gershwin, I. C. Schick. Continuous model of an unreliable two-stage material flow system with a finite
-    interstage buffer. MIT Laboratory for Information and Decision Systems, report LIDS-R-1039 (1980). Checked only
-    through citations in other works.
