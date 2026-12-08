@@ -20,7 +20,7 @@ much the pair produces and how full the buffer is, without simulating.
 | Do the equations describe the machine–buffer–machine system? | It agrees with simulation within statistical noise | 4.4 |
 | Does it survive extreme inputs? | 12 326 stress blocks solved, none refused; where it could be checked, the error on P never exceeded 5·10⁻⁸ | 4.7 |
 | Is the extra numerical machinery needed? | Yes: remove any main ingredient and some blocks fail, sometimes without any alarm | 4.6, 4.9 |
-| Does it work with very large machines? | Yes up to about 1 700 joint states; one solve then takes from about 1 s to a few minutes, depending on the block | 4.11 |
+| Does it work with very large machines? | Yes. "Large" means many conditions per machine: tested up to 1690 joint states (conditions of the first machine × conditions of the second, e.g. 40 × 40 = 1600). One solve at that size takes from about 1 s to a few minutes, depending on the block | 4.11 |
 
 ---
 
@@ -258,9 +258,9 @@ for fluid queues [9, 10]; it is not our invention.
 |---|---|---|
 | dense | 4 000 | rates spread over a factor of a million, buffers 0.1 to 10 000 |
 | balance | 2 000 | speeds almost, but not exactly, equal |
-| zheavy | 1 500 | many states in which the level does not move |
-| erlang | 1 500 | many nearly identical internal values |
-| identical | 1 000 | two equal machines |
+| zheavy | 1500 | many states in which the level does not move |
+| erlang | 1500 | many nearly identical internal values |
+| identical | 1000 | two equal machines |
 | from line decomposition | 2 326 | the blocks that the line-level method really asks for |
 
 **Result.**
@@ -288,7 +288,7 @@ both effects on four blocks.
 - On 113 fresh blocks, with the evaluation rules written down before running: worst error 8·10⁻¹⁰.
 
 **Where is the cut τ?** (see the lecture note). On 110 blocks every sensible choice gave the same results to
-better than 10⁻¹². A deliberately bad choice failed on 36.
+better than 10⁻¹². A deliberately bad choice failed on 29.
 
 *Meaning.* Both settings are heuristics. Their effect is measured, and small inside the sensible range.
 
@@ -337,7 +337,7 @@ the first machine times that of the second. The studies above stop around S = 40
 **An exact reference at any size.** Take a small block and split each condition into several identical copies, with
 random jumps among the copies. The block looks much larger but must produce exactly what the small one produces.
 
-| 25 blocks, S from 80 to 1 690 | Largest difference |
+| 25 blocks, S from 80 to 1690 | Largest difference |
 |---|---|
 | P | 8·10⁻¹⁵ |
 | n̄ / N | 2.4·10⁻¹² |
@@ -345,7 +345,7 @@ random jumps among the copies. The block looks much larger but must produce exac
 **Run time on random blocks** (one processor thread; 49 blocks, all with status `ok`; in most of their joint states
 the buffer level moves, the expensive kind, see below):
 
-| S | 100 | 400 | 784 | 1 600 |
+| S | 100 | 400 | 784 | 1600 |
 |---|---|---|---|---|
 | typical time for one block | 0.05 s | 1.5 s | 9 s | 74 s |
 | slowest | 0.12 s | 3 s | 38 s | 222 s |
@@ -356,12 +356,12 @@ size can differ in two ways:
 - **Jumps:** which condition can follow which. *Dense*: from each condition the machine can jump to many others.
   *Sparse*: for example one working condition and many failure modes, where the only jumps are working → mode → working.
 - **Speeds:** in how many joint states the two machines have *different* speeds, so that the buffer level moves. With
-  39 failure modes per machine there are 1 600 joint states, but in 1 521 of them both machines are broken: both
+  39 failure modes per machine there are 1600 joint states, but in 1521 of them both machines are broken: both
   speeds are zero and the level stands still. It moves in only 79.
 
 To see which of the two matters, they were changed one at a time (one solve each):
 
-| S = 1 600 | many different speeds: level moves in 1 262 states | one producing condition: level moves in 79 states |
+| S = 1600 | many different speeds: level moves in 1262 states | one producing condition: level moves in 79 states |
 |---|---|---|
 | dense jumps | 69 s | 0.8 s |
 | sparse jumps (failure modes) | 64 s | 1.0 s |
@@ -376,31 +376,31 @@ the expensive one. So in this manual "non-dense" in the sense that matters for t
 |---|---|---|---|---|---|
 | failure modes (few moving) | 100 | 19 | 0.04 s | 15 s | ± 0.11 % |
 | | 400 | 39 | 0.04 s | 15 s | ± 0.24 % |
-| | 1 600 | 79 | 0.9 s | 15 s | ± 0.30 % |
+| | 1600 | 79 | 0.9 s | 15 s | ± 0.30 % |
 | random (many moving) | 100 | 80 | 0.04 s | 125 s | ± 0.27 % |
 | | 400 | 287 | 1.0 s | 88 s | ± 0.82 % |
-| | 1 600 | 1 262 | 74 s | 177 s | ± 0.38 % |
+| | 1600 | 1262 | 74 s | 177 s | ± 0.38 % |
 
-bbsolver gives an exact value of the model; the simulation gives an estimate. Bringing the CI at S = 1 600 down to
+bbsolver gives an exact value of the model; the simulation gives an estimate. Bringing the CI at S = 1600 down to
 ± 0.1 % would take about 2 minutes of simulation for the first kind and about 40 for the second (extrapolated from
 5 runs: order of magnitude only).
 
-**Does the simulation see all the states?** Not necessarily. In one run, the failure-mode block with S = 1 600 visits
-458 joint states; the random block visits all 1 600. P and n̄ do not need every state: the gaps from bbsolver are
+**Does the simulation see all the states?** Not necessarily. In one run, the failure-mode block with S = 1600 visits
+458 joint states; the random block visits all 1600. P and n̄ do not need every state: the gaps from bbsolver are
 within the CI or close to it. Probabilities of single states are another matter: in the failure-mode block the
 relative error on the state probabilities of the first machine is 3.7 % (median) and 31 % (worst state).
 
 *Meaning.* Accuracy holds. Cost is the practical limit when many states move the level: there, above S = 400, doubling
 S multiplies the time by about 6 to 8, and a line method solves many blocks many times.
 
-*Limit.* The split blocks are large but behave like small ones. Nothing above S = 1 690; memory use not measured.
+*Limit.* The split blocks are large but behave like small ones. Nothing above S = 1690; memory use not measured.
 Details: [`large_state`](../validation/bbsolver/large_state/README.md).
 
 ---
 
 ## 5. Automated tests
 
-`python -m pytest`, run on 8 December 2026 on commit `966adbb`: **154 passed**, with warnings treated as errors.
+`python -m pytest`, run on 8 December 2026 on commit `1255943`: **154 passed**, with warnings treated as errors.
 
 | Tests | Number |
 |---|---|

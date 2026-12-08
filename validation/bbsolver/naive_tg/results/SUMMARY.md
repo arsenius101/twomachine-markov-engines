@@ -14,7 +14,7 @@ status: ok = |ΔP| ≤ 1e-6 vs reference; detected_error = wrong and the method'
 | balance | naive-eig | 50 | 27 | 2 | 1 | 20 | 8.3e-08 | 2.0e-08 | 1.1e-07 | 0 |
 | balance | naive-expm | 50 | 28 | 3 | 0 | 19 | 3.7e-07 | 1.9e-06 | 1.0e-06 | 0 |
 
-bbsolver over all 160 runs: statuses {'ok': 160}; max ΔP = 4.1e-09; max Δn̄/N = 4.2e-08; max error on the marginal state probabilities π_u, π_d = 3.1e-07; max error on the per-state boundary probabilities p0, pN = 3.0e-01 (see README §5.4: boundary/interior labelling of nearly-Z states and oracle resolution).
+bbsolver over all 160 runs: statuses {'ok': 160}; max ΔP = 4.1e-09; max Δn̄/N = 4.2e-08; max error on the marginal state probabilities π_u, π_d = 3.1e-07; max error on the per-state boundary probabilities p0, pN = 3.0e-01 (see README §4.6: boundary/interior labelling of nearly-Z states and oracle resolution).
 Reference: oracle in 480 of 480 rows; max oracle error estimate on P = 3.5e-08.
 
 Silent errors:

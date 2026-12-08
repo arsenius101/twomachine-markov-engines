@@ -12,14 +12,14 @@ it) or marked *inference*.
 - At the default threshold 10⁻⁸ the worst error moved from 5.9·10⁻⁹ to 4.1·10⁻⁹ on P and from 7.1·10⁻⁸ to
   4.2·10⁻⁸ on n̄/N.
 - 10⁻⁸ remains the minimax choice: 10⁻⁹ gives 4.1·10⁻⁹ and 4.5·10⁻⁸.
-- The τ study is unchanged.
+- The τ study leads to the same conclusion. Its table, bullets and draft text (§4, §7) give the rerun values.
 
 Numbers in the text below are those of the first run.
 
 **Outcome.** The default drift threshold was changed from 10⁻⁶ to 10⁻⁸ (≈ √eps): the worst error over
 the test blocks drops from 4.2·10⁻⁶ to 7.1·10⁻⁸ on n̄/N and from 1.2·10⁻⁷ to 5.9·10⁻⁹ on P. No validation
 result of the decomposition project changed at the printed precision. The τ rule is kept: inside it the choice of τ
-changes P by at most 3·10⁻¹³, and it prevents the two failures a badly placed cut causes.
+changes P by at most 1·10⁻¹³, and it prevents the two failures a badly placed cut causes.
 
 ## 1. The two heuristics
 
@@ -110,27 +110,27 @@ tried.
 
 | τ candidates | runs | exceptions | max ΔP vs oracle | max Δn̄/N | max cond(W) | max \|P − P_default\| |
 |---|---|---|---|---|---|---|
-| default: 50 in [0.25, 2]/N | 110 | 0 | 7.5·10⁻¹⁰ | 1.1·10⁻⁸ | 93 | 0 |
-| 5 in [0.25, 2]/N | 110 | 0 | 7.5·10⁻¹⁰ | 1.1·10⁻⁸ | 93 | 3.0·10⁻¹⁵ |
-| 500 in [0.25, 2]/N | 110 | 0 | 7.5·10⁻¹⁰ | 1.1·10⁻⁸ | 93 | 4.7·10⁻¹⁶ |
-| 50 in [0.05, 0.5]/N | 110 | 0 | 7.5·10⁻¹⁰ | 1.1·10⁻⁸ | 93 | 1.9·10⁻¹⁵ |
-| 50 in [1, 10]/N | 110 | 0 | 7.5·10⁻¹⁰ | 1.1·10⁻⁸ | 93 | 3.2·10⁻¹³ |
-| fixed τ = 1/N | 110 | 0 | 7.5·10⁻¹⁰ | 1.1·10⁻⁸ | 93 | 8.9·10⁻¹⁶ |
-| fixed τ = 0 | 110 | 0 | 7.5·10⁻¹⁰ | 1.1·10⁻⁸ | 2.3·10³ | 1.5·10⁻¹³ |
-| τ on the eigenvalue nearest 1/N | 110 | 0 | 7.5·10⁻¹⁰ | 1.1·10⁻⁸ | 3.2·10³ | 1.5·10⁻¹³ |
-| τ between the two closest eigenvalues (adversarial) | 110 | 10 | 0.91 | 1.0 | 6.9·10²¹ | 0.91 |
+| default: 50 in [0.25, 2]/N | 110 | 0 | 7.5·10⁻¹⁰ | 1.1·10⁻⁸ | 1.4·10² | 0 |
+| 5 in [0.25, 2]/N | 110 | 0 | 7.5·10⁻¹⁰ | 1.1·10⁻⁸ | 1.4·10² | 6.7·10⁻¹⁶ |
+| 500 in [0.25, 2]/N | 110 | 0 | 7.5·10⁻¹⁰ | 1.1·10⁻⁸ | 1.4·10² | 1.4·10⁻¹⁶ |
+| 50 in [0.05, 0.5]/N | 110 | 0 | 7.5·10⁻¹⁰ | 1.1·10⁻⁸ | 1.4·10² | 1.1·10⁻¹⁴ |
+| 50 in [1, 10]/N | 110 | 0 | 7.5·10⁻¹⁰ | 1.1·10⁻⁸ | 1.4·10² | 1.0·10⁻¹³ |
+| fixed τ = 1/N | 110 | 0 | 7.5·10⁻¹⁰ | 1.1·10⁻⁸ | 1.4·10² | 2.0·10⁻¹⁵ |
+| fixed τ = 0 | 110 | 0 | 7.5·10⁻¹⁰ | 1.1·10⁻⁸ | 2.2·10³ | 1.1·10⁻¹⁴ |
+| τ on the eigenvalue nearest 1/N | 110 | 0 | 7.5·10⁻¹⁰ | 1.1·10⁻⁸ | 3.2·10³ | 1.1·10⁻¹⁴ |
+| τ between the two closest eigenvalues (adversarial) | 110 | 10 | 0.91 | 1.3 | 2.0·10²² | 0.91 |
 
-- Any reasonable choice gives the same result to 3·10⁻¹³. Even a cut exactly on an eigenvalue is harmless:
+- Any reasonable choice gives the same result to 1·10⁻¹³. Even a cut exactly on an eigenvalue is harmless:
   the eigenvalue simply falls on one side.
-- The adversarial cut (halfway between the two closest real parts) fails in 36 of 110 blocks (10 exceptions,
-  26 wrong results), by two mechanisms that the default rule excludes:
+- The adversarial cut (halfway between the two closest real parts) fails in 29 of 110 blocks (10 exceptions,
+  19 results off by more than 10⁻⁶). Two mechanisms are visible, both excluded by the default rule:
   1. *growing mode on the wrong side*: when the closest pair lies at Re z > 0 far above 2/N, a growing mode is
-     anchored at x = 0 and e^{zN} reappears (TG example with μu = 0.9 or 1.2, N ≥ 178: |ΔP| up to 0.82). The
-     interval [0.25/N, 2/N] bounds every evaluated exponential by e² (*inference*: any interval of width O(1/N)
-     would do, as the variants show);
-  2. *ill-conditioned Sylvester equation*: Erlang blocks with 7–10 phases have nearly coincident eigenvalues;
-     a cut between them gives cond(W) up to 6.9·10²¹ and |ΔP| = 0.84 (k = 10). Maximising the distance to the
-     spectrum keeps cond(W) ≤ 93 on all 110 blocks.
+     anchored at x = 0 and e^{zN} reappears (three-state block from N ≈ 56, TG example with μu = 0.9 or 1.2 from
+     N of a few hundred: |ΔP| up to 0.91). The interval [0.25/N, 2/N] bounds every evaluated exponential by e²
+     (*inference*: any interval of width O(1/N) would do, as the variants show);
+  2. *ill-conditioned Sylvester equation*: Erlang blocks with many phases have nearly coincident eigenvalues;
+     a cut between them gives cond(W) up to 2·10²² and |ΔP| = 0.41 (k = 10). Maximising the distance to the
+     spectrum keeps cond(W) ≤ 140 on all 110 blocks.
 
 ## 5. What this shows, and what it does not
 
@@ -164,9 +164,9 @@ python -m pytest tests/test_drift_tau.py           # 9 tests, ~8 s
 > 60 and 20 times smaller than with 10⁻⁶ (Fig. A). The residual flow imbalance |TH_up − TH_down| estimates this
 > error (|ΔP| ≤ 0.4 times the imbalance). Second, the spectral cut τ that separates the modes anchored at the two
 > boundaries is chosen in [0.25/N, 2/N], as far as possible from the spectrum of Λ. On 110 blocks every
-> admissible choice gives the same result to 3·10⁻¹³; a cut placed between the two closest eigenvalues instead
-> failed in 36 cases, either by leaving a growing mode anchored at x = 0 or through an ill-conditioned
-> Sylvester equation (cond(W) up to 7·10²¹), which are precisely the two situations the rule excludes.
+> admissible choice gives the same result to 1·10⁻¹³; a cut placed between the two closest eigenvalues instead
+> failed in 29 cases, either by leaving a growing mode anchored at x = 0 or through an ill-conditioned
+> Sylvester equation (cond(W) up to 2·10²²), which are precisely the two situations the rule excludes.
 
 ## 8. Follow-up
 

@@ -16,7 +16,8 @@ marked *inference*.
   including a pre-registered hold-out (worst |ΔP| 7.1·10⁻⁹ vs 1.3·10⁻⁷). Decision: it is an option
   (`DRIFT_RULE = "rate"`); the default stays the absolute 10⁻⁸ (§5). **Superseded by the exact-deflation fix (§5.1):** with the
   repaired solver the default reaches 8.3·10⁻¹⁰ on the hold-out and the per-state rule 7.2·10⁻⁹.
-- Validation suites 1–10 are unchanged with either rule; full test suite green with either rule.
+- Validation suites 1–10 were unchanged with either rule, and the test suite passed with either rule (the option
+  has since been removed, §5.1).
 
 ## 1. The policy
 
@@ -50,13 +51,16 @@ errors raise one; (c) few alarms on accurate blocks.
 With these thresholds 64 of 9 994 random stress-benchmark blocks (0.64 %; an upper bound, the flow gap was not scaled in this
 count) and none of the 2 326 decomposition blocks are in warning.
 
+**With the repaired solver** (rerun of the diagnostic status, 2026-12-08): 4 of the 10 000 random blocks (0.04 %),
+all for the imaginary residue, and none of the decomposition blocks are in warning. The counts in the table above
+are those of the first run.
+
 **What the diagnostics can and cannot tell.** On the trusted stress benchmark subset only one block has |ΔP| > 10⁻⁸; below
 10⁻⁹ no diagnostic separates accurate from less accurate blocks (the errors are at the oracle's floor). The flow
 gap and the imaginary residue both isolate the worst block without false alarms. The indicator
 20·eps·cond(closure) bounded |mass − 1| on every stress benchmark block (median ratio 0.07) but does not bound the error on P
-(ratio up to 3.5·10⁴). **Known limit**: an error of order 10⁻⁷ on P can stay in status "ok". On hold-out block
-balance/2086 the default rule gives |ΔP| = 1.3·10⁻⁷ with a flow gap of 2.9·10⁻⁷, below 10⁻⁷ × scale (scale ≈ 3).
-The per-state rule of §4 removes this case (7.1·10⁻⁹).
+(ratio up to 3.5·10⁴). **Known limit**: an error of a few 10⁻⁸ on P can stay in status "ok". Stress block balance/1792 has
+|ΔP| = 4.7·10⁻⁸ against the oracle and no issue (a kept drift of 2.2·10⁻⁷).
 
 ## 3. Requalification: the 6 refused blocks
 
@@ -68,15 +72,16 @@ of that sign keep their exact drift (`diag["n_requalified"]`). The boundary clas
 
 | block | δ | N | \|ΔP\| vs oracle | status |
 |---|---|---|---|---|
-| balance/229 | −8.3·10⁻¹¹ | 0.21 | 5.6·10⁻¹⁷ | warning (cond) |
-| balance/1323 | −1.7·10⁻¹⁴ | 403 | 2.2·10⁻¹⁶ | warning (cond) |
-| balance/1333 | −1.0·10⁻¹¹ | 182 | 2.6·10⁻¹⁷ | warning (cond) |
-| balance/1560 | −1.5·10⁻¹⁰ | 17 | 9.3·10⁻¹⁵ | warning (cond) |
-| balance/1619 | −2.2·10⁻¹¹ | 11 | 1.2·10⁻¹⁵ | warning (cond) |
-| balance/1911 | −2.3·10⁻¹² | 35 | 7.7·10⁻¹⁷ | warning (cond) |
+| balance/229 | −8.3·10⁻¹¹ | 0.21 | 2.8·10⁻¹⁶ | ok |
+| balance/1323 | −1.7·10⁻¹⁴ | 403 | 3.3·10⁻¹⁶ | ok |
+| balance/1333 | −1.0·10⁻¹¹ | 182 | 1.6·10⁻¹⁷ | ok |
+| balance/1560 | −1.5·10⁻¹⁰ | 17 | 5.1·10⁻¹⁵ | ok |
+| balance/1619 | −2.2·10⁻¹¹ | 11 | 1.3·10⁻¹⁵ | ok |
+| balance/1911 | −2.3·10⁻¹² | 35 | 1.4·10⁻¹⁸ | ok |
 
-All six are now solved exactly (to the oracle's resolution). They are in warning because the tiny drifts make
-the closure system ill-conditioned (> 10¹⁰): a conservative alarm. A block with no filling state even under exact
+All six are solved to the oracle's resolution. (Before the exact-deflation fix they were in warning, because the
+unscaled closure system was ill-conditioned, §5.1.)
+A block with no filling state even under exact
 classification is still refused (test `test_truly_degenerate_block_is_still_refused`).
 
 ## 4. Per-state drift threshold
@@ -90,7 +95,7 @@ treating it as Z costs about |d| (heuristics study). The crossover is at |d| ~ �
 should follow it better than an absolute one.
 
 **In-sample** (heuristics-study drift blocks: 4 blocks × 29 δ; stress-benchmark balance subset: 114 blocks with a trusted oracle). Results
-from [`results/SUMMARY.md`](results/SUMMARY.md):
+first run, before the exact-deflation fix ([`results/SUMMARY.md`](results/SUMMARY.md) now holds the rerun):
 
 | rule | heuristics study: max \|ΔP\| | heuristics study: max \|Δn̄\|/N | stress-benchmark balance: max \|ΔP\| | worst on P over both |
 |---|---|---|---|---|
@@ -122,7 +127,7 @@ good here but 60× worse on n̄/N on the heuristics-study blocks; the per-state 
 sets.
 
 **Regression with the per-state rule** (set `bbsolver.DRIFT_RULE = "rate"`): validation suites 1–10 identical at
-the printed precision; full test suite 301 passed, 1 xfailed (same as with the default).
+the printed precision; test suite of the decomposition project 301 passed, 1 xfailed (same as with the default).
 
 **Caveats.** The factor 10 is fitted on balance-type blocks (one nearly balanced pair) and on the 4 heuristics-study blocks;
 the hold-out is from the same family. λ_ij is the *interior* exit rate; the boundary rates ψ are not used.
@@ -188,7 +193,7 @@ python -m pytest tests/test_failure_policy.py            # 13 tests
 > or for singular systems; otherwise it returns the solution with a status and the list of diagnostics outside
 > tolerance (flow imbalance, probability mass, negative probabilities, imaginary residue, conditioning), and never
 > clips a result. Thresholds were set on 12 320 benchmark blocks so that none of the blocks produced by the
-> decomposition, and the least accurate random blocks, are flagged; 0.6 % of random blocks are. The
+> decomposition, and the least accurate random blocks, are flagged; with the final solver 4 of 10 000 random blocks are. The
 > conditioning-based indicator 20·ε·cond of the (column-equilibrated) closure bounded the mass defect on
 > all but 3 of 12 326 blocks, where the defect stayed below 1.1·10⁻¹². A rule keeps nearly balanced
 > states with their exact drift when the threshold would leave no state that fills (or drains) the buffer; this

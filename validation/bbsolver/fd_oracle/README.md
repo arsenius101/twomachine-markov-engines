@@ -93,7 +93,7 @@ Blocks: the 11 distinct blocks already compared with the DES (TG example with μ
 (Z states), 1.2; TG Fig. 12 corner cases with Erlang failures; three random 5×4 blocks with
 partial rates and Z states; two-state block with equal rates; three-state block with partial
 rates), plus the three-state block with time-dependent transitions. The definitions are in
-`validation/cases.py` and `tests/test_bbsolver.py`.
+`validation/bbsolver/cases.py` and `tests/test_bbsolver.py`.
 
 Full table: [`results/fd_oracle_vs_bbsolver.md`](results/fd_oracle_vs_bbsolver.md) (CSV next to it).
 

@@ -13,9 +13,8 @@ level. The literal-method columns are unchanged. Numbers in the text below are t
 
 ## 1. Question
 
-The README of bbsolver states three reasons why a direct implementation of TG (ORC-381-07) is
-fragile: exponential blow-up of e^{ΛN}, singular or defective matrix integrals, and the small-drift
-singularity near balanced capacities. Until now these were claims. literal-TG study implements the literal method,
+A direct implementation of TG (ORC-381-07) is expected to be fragile for three reasons: exponential blow-up of e^{ΛN}, singular or defective matrix integrals, and the small-drift
+singularity near balanced capacities. The literal-TG study implements the literal method,
 runs it next to bbsolver on the same blocks, and measures both against the deterministic oracle of
 the oracle study (`../fd_oracle`).
 
@@ -111,7 +110,8 @@ mode enters the closure weakly, so the envelope is not reached. Examples:
 with fast upstream dynamics fails at buffer sizes common in practice (N ≈ 10–20). The expm variant fails at the
 same exponents as the eigenvector variant: **better matrix functions do not help**; what helps is not to
 evaluate e^{z⁺N} at all, which is what the dichotomic form of bbsolver does (growing modes anchored at x = N,
-so every exponential is bounded by about e^{τN} ≤ e²).
+so every exponential is bounded by about e^{τN} ≤ e²). This anchoring is known for fluid queues (Akar &
+Sohraby 2004; Kankaya & Akar 2008; see `docs/positioning-bbsolver.md`).
 
 Note: z⁺ can be large even when capacities are well separated (TG example, μu = 0.9: Λ has entries
 λ/|μu − μd| = λ/0.1).
@@ -174,8 +174,8 @@ Does not show:
 - that *every* direct implementation fails: a careful implementer could rescale the unknowns (w_k e^{z_k N}
   for growing modes), which is in substance the dichotomic form. Which stabilisation prevents which failure,
   one at a time, is the ablation (ablation);
-- behaviour on very large state spaces (S > 400) and on random blocks drawn over many orders of magnitude of
-  rates: the stress benchmark.
+- behaviour on larger state spaces (S > 400, see `../large_state`) or on random blocks drawn over many orders of
+  magnitude of rates (see `../stress`).
 
 ## 6. Reproduce
 

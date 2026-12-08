@@ -187,8 +187,7 @@ Shows:
 
 Does not show:
 - accuracy on the 94 stiff blocks the oracle could not resolve (diagnostics only);
-- a per-state drift threshold (hypothesis of §4.5);
-- the 6 refusals were fixed afterwards (failure-policy study).
+- anything about a per-state drift threshold (tested in `../failure_policy`, §4.5).
 
 ## 6. Reproduce
 
@@ -203,19 +202,18 @@ python -m pytest tests/test_stress.py               # 8 tests, a few seconds
 > *Robustness.* We solved 12 326 blocks: 10 000 random blocks in five families designed to stress the
 > method (transition rates over six decades, buffers from 0.1 to 10⁴, up to 361 joint states, nearly balanced
 > and identical machines, Erlang phases) and the 2 326 distinct blocks produced by the decomposition of all
-> validation lines. All decomposition blocks were solved without any diagnostic flag. On a stratified subset
-> of 718 blocks with a converged deterministic reference, the error on the production rate had median 10⁻¹²
-> and never exceeded 1.2·10⁻⁷ (Fig. B). Flags were raised only on stiff random blocks (fast transitions with
-> small drifts); there the probability-mass defect stayed below 20·ε·cond of the closure system, which the
-> solver reports, and the flagged blocks were the less accurate ones. Six valid blocks were rejected with an
-> explicit message because the drift threshold removed all states that fill the buffer.
+> validation lines. No block was rejected, 11 826 raised no benchmark flag, and all decomposition blocks were
+> among them. On a stratified subset of 720 blocks with a converged deterministic reference, the error on the
+> production rate had median 2·10⁻¹³ and never exceeded 4.7·10⁻⁸ (Fig. B). Most flags are small imaginary residues
+> on stiff random blocks (fast transitions with small drifts). The probability-mass defect stayed below
+> 20·ε·cond of the closure system, which the solver reports, on all but 3 blocks.
 
 ## 8. Follow-up
 
 - Failure policy, using cond(closure) as error indicator and fixing the 6 refusals (§4.4): `../failure_policy`.
 - Per-state drift threshold |d| ≤ √eps·λ·N (§4.5): tested in `../failure_policy` §4, not adopted.
 - Ablation: `../ablation`.
-- Scalability study (runtime vs S and N): not done yet.
+- Run time against S, up to 1690 joint states: `../large_state`. The dependence on N is not separated.
 
 ## References
 

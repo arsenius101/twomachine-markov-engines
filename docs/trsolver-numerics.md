@@ -109,8 +109,8 @@ How to read the table:
 
 ## 5. Open validation work
 
-- **A deterministic oracle for threshold and jump models.** A discretised-level oracle exists for the one-range
-  model only; it is not included here.
+- **A deterministic oracle for threshold and jump models.** The discretised-level oracle of `validation/bbsolver/fd_oracle` covers the one-range
+  model only.
 - **TR Sec. 3.1.** The Weibull cases use 10-phase PH fits whose parameters are not published, so they cannot be
   reproduced. The "Ph = 1" column of TR Tables 2–4 can be reproduced if the machine speeds are known: they are not
   stated in the text. A fit to the published throughput and level gives μu = 1.05 and μd = 1 (inference).

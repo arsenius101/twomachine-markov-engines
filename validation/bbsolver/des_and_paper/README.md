@@ -47,6 +47,9 @@ whether the bbsolver value lies inside the DES confidence interval).
 | two-state, equal rates (Z) | 0.86189 | 0.86263 ± 0.00216 | 5.519 | 5.544 ± 0.042 |
 | three-state, partial rates | 0.77386 | 0.77367 ± 0.00079 | 5.911 | 5.897 ± 0.045 |
 
+The table lists the 11 distinct blocks. The three TG example blocks are run twice, which gives the 14 cases and
+28 estimates counted below.
+
 TG paper figures (no tables in ORC-381-07; values read from contour labels, axes and text):
 
 | figure | bbsolver | paper |

@@ -111,7 +111,7 @@ def summary(sweeps):
            f"max ΔP = {max(num(x, 'err_P') for x in bb):.1e}; max Δn̄/N = {max(num(x, 'err_nbar_N') for x in bb):.1e}; "
            f"max error on the marginal state probabilities π_u, π_d = {max(num(x, 'err_marg') for x in bb):.1e}; "
            f"max error on the per-state boundary probabilities p0, pN = {max(num(x, 'err_state') for x in bb):.1e} "
-           f"(see README §5.4: boundary/interior labelling of nearly-Z states and oracle resolution).",
+           f"(see README §4.6: boundary/interior labelling of nearly-Z states and oracle resolution).",
            f"Reference: oracle in {sum(x['ref'] == 'oracle' for x in allrows)} of {len(allrows)} rows; "
            f"max oracle error estimate on P = {np.nanmax([num(x, 'ref_est_P') for x in allrows]):.1e}."]
     sil = [x for x in allrows if x["status"] == "silent_error"]

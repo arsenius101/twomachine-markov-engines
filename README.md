@@ -1,6 +1,6 @@
 # twomachine-markov-engines
 
-This is a personal project to improve my skills with Python and LLMs (mostly Claude), taking on a academic subject matter I know fairly well.
+This is a personal project to improve my skills with Python and LLMs (mostly Claude), taking on an academic subject matter I know fairly well.
 
 The purpose is to model numerical engines for the two-machine, one-buffer continuous-flow Markov models used as building blocks by
 decomposition methods for manufacturing lines and networks: performance evaluation (throughput, buffer levels,
@@ -51,7 +51,8 @@ How bbsolver was tested, why, and what the results mean is explained for non-spe
   - a deterministic discretised-level oracle (|ΔP| ≤ 3.5·10⁻¹¹ on reference blocks);
   - a literal transcription of the paper's formulas;
   - a random benchmark of 12 326 blocks (five random families plus 2 326 blocks produced by a decomposition);
-  - a component-by-component ablation.
+  - a component-by-component ablation;
+  - exact large blocks (lumpable construction) up to 1690 joint states.
 
   On identical machines, where the mean level is N/2 exactly, it is exact to about 4·10⁻⁹·N. The theory behind
   the numerics is in `docs/bbsolver-theory.md`, the comparison with the literature in
