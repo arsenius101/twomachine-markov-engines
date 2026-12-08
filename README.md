@@ -18,4 +18,5 @@ Status: private, work in progress.
   was off by up to 4.7e-4 N and refused valid models.
 - `numerics.py`: shared numerics (conservation vectors, deflated dichotomic modes).
 - `validation/closure_comparison.py`: the closures compared on exact references.
+- `docs/dichotomic-form-lecture.md`: worked introduction to the dichotomic form and the spectral cut, with small examples.
 Requirements: Python >= 3.11, NumPy, SciPy; tests with pytest (`python -m pytest`).
