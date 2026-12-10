@@ -24,7 +24,7 @@ if HERE not in sys.path:
 import numpy as np  # noqa: E402
 
 from run_large_state import RES, random_block, timed  # noqa: E402  (also sets the import path)
-from markovgen import generator_from_rates  # noqa: E402
+from tm_markov_engines.markovgen import generator_from_rates  # noqa: E402
 
 
 def mode_chain(n, p_total, rng):

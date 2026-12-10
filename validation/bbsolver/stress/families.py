@@ -15,7 +15,7 @@ Families (inference: chosen to cover the situations that break direct implementa
 """
 import numpy as np
 
-from markovgen import generator_from_rates
+from tm_markov_engines.markovgen import generator_from_rates
 
 FAMILIES = ("dense", "balance", "zheavy", "erlang", "identical")
 _FAM_ID = {f: i for i, f in enumerate(FAMILIES)}

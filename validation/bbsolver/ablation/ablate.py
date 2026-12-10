@@ -47,7 +47,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-import bbsolver as bb  # noqa: E402
+from tm_markov_engines import bbsolver as bb  # noqa: E402
 
 ZERO_TOL = 1e-6          # |z| N below this: eigenvalue treated as the zero of flow conservation (my pick)
 FULL = dict(anchor="dichotomic", split="schur", integrals="vanloan", closure="lstsq", drift_tol=None, deflate=True)

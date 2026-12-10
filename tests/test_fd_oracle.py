@@ -14,7 +14,7 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "validation", "bbsolver", "fd_oracle"))
 
-from bbsolver import solve_block                             # noqa: E402
+from tm_markov_engines.bbsolver import solve_block                             # noqa: E402
 from fd_oracle import richardson, slow_down_factors, solve_fd  # noqa: E402
 from test_bbsolver import CASES                              # noqa: E402
 

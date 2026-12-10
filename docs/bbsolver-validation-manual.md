@@ -116,7 +116,7 @@ The second machine always works at speed 1. The first alternates between speed 2
 | α = β = 1, N = 10 | p₀ = p_N = 1/22, n̄ = 5 | 0.04545454545…, 5.000000000000 |
 
 ```python
-from bbsolver import solve_block
+from tm_markov_engines import solve_block
 s = solve_block([2, 0], [[0, 1], [3, 0]], [1], [[0]], 100, operation_dependent=False)
 print(s.nbar, s.p_full)
 ```

@@ -28,7 +28,7 @@ The general two-stage Markovian continuous-flow model with operation-dependent b
 paper writes the interior density as e^{Λx}w and gives the closure equations, but says nothing of how
 e^{ΛN} or the integrals are evaluated, of numerical stability, or of the equal-rate case beyond "the
 submatrices can be written similarly"; its author manuscript keeps the equation numbers of the working paper
-ORC-381-07 (eqs. 11, 25, 38, 44, 46, 47, 48), so the references in `bbsolver.py` (and in `pseudo.py` of
+ORC-381-07 (eqs. 11, 25, 38, 44, 46, 47, 48), so the references in `tm_markov_engines/bbsolver.py` (and in `pseudo.py` of
 [decomposition-flowlines](https://github.com/arsenius101/decomposition-flowlines)) hold for the published version. One misprint: the full-buffer rate ψ^u is written with λ^d where λ^u is meant; bbsolver
 uses λ^u.
 

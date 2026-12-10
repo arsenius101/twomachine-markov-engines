@@ -9,8 +9,8 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "validation", "bbsolver", "stress"))
 
-import bbsolver                                                     # noqa: E402
-from bbsolver import BBsolverError, NumericalWarning, solve_block  # noqa: E402
+from tm_markov_engines import bbsolver                                                     # noqa: E402
+from tm_markov_engines.bbsolver import BBsolverError, NumericalWarning, solve_block  # noqa: E402
 from families import make                                          # noqa: E402
 from test_bbsolver import CASES, tg_case                            # noqa: E402
 

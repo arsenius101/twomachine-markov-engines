@@ -55,7 +55,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.linalg import expm, schur, solve_sylvester
 
-from numerics import conservation_vectors, deflated_modes
+from .numerics import conservation_vectors, deflated_modes
 
 DRIFT_TOL = 1e-8        # |nu| <= DRIFT_TOL * scale -> zero drift (as bbsolver.DRIFT_TOL)
 SMALL_GAMMA = 1e-10     # |Gamma| * width below this: integrals by series

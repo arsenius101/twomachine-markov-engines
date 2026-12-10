@@ -22,7 +22,7 @@ for p in (ROOT, os.path.dirname(HERE)):
         sys.path.insert(0, p)
 
 import cases  # noqa: E402
-from bbsolver import solve_block  # noqa: E402
+from tm_markov_engines.bbsolver import solve_block  # noqa: E402
 
 RES = os.path.join(HERE, "results")
 SUITES = {  # csv name -> (block suite, DES file or None)

@@ -38,7 +38,7 @@ from typing import Optional
 import numpy as np
 from scipy.linalg import expm, lstsq, schur, solve_sylvester, svd
 
-from markovgen import generator_from_rates
+from .markovgen import generator_from_rates
 
 DRIFT_TOL = 1e-8     # |mu_u - mu_d| <= DRIFT_TOL * scale  ->  state treated as Z (inference; see solve_block)
 # Failure policy. The thresholds are inference from a benchmark of 12 326 blocks (10 000 random blocks of five

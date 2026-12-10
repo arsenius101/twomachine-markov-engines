@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "twomachine-markov-engines"
-version = "1.0.0"
+dynamic = ["version"]
 description = "Two-machine, one-buffer continuous-flow Markov models: Tan-Gershwin and Tolio-Ratti solvers"
 readme = "README.md"
 license = "BSD-3-Clause"
@@ -17,17 +17,30 @@ keywords = [
     "Schur decomposition", "operations research",
 ]
 classifiers = [
+    "Development Status :: 5 - Production/Stable",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Intended Audience :: Science/Research",
+    "Intended Audience :: Education",
     "Topic :: Scientific/Engineering :: Mathematics",
     "Operating System :: OS Independent",
 ]
 requires-python = ">=3.12"
 dependencies = ["numpy>=2.5", "scipy>=1.18"]
 
+[project.optional-dependencies]
+test = ["pytest>=9.1"]
+
 [project.urls]
+Homepage = "https://github.com/arsenius101/twomachine-markov-engines"
 Repository = "https://github.com/arsenius101/twomachine-markov-engines"
+Documentation = "https://github.com/arsenius101/twomachine-markov-engines/tree/main/docs"
+Issues = "https://github.com/arsenius101/twomachine-markov-engines/issues"
 "Used by" = "https://github.com/arsenius101/decomposition-flowlines"
 
-[tool.setuptools]
-py-modules = ["bbsolver", "trsolver", "numerics", "markovgen"]
+[tool.setuptools.packages.find]
+include = ["tm_markov_engines*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "tm_markov_engines.__version__" }

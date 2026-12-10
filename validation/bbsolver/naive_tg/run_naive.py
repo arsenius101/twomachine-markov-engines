@@ -29,10 +29,10 @@ for p in (ROOT, os.path.join(ROOT, "validation", "bbsolver"), os.path.join(ROOT,
 import numpy as np
 
 import cases
-from bbsolver import BBsolverError, solve_block
+from tm_markov_engines.bbsolver import BBsolverError, solve_block
 from fd_oracle import solve_fd
 from naive_tg import NaiveError, solve_naive
-from markovgen import generator_from_rates
+from tm_markov_engines.markovgen import generator_from_rates
 
 ORACLE_MAX_STATES = 1_500_000
 RES = os.path.join(HERE, "results")

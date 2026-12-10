@@ -30,7 +30,7 @@ STRESS_RESULTS = os.path.join(ROOT, "validation", "bbsolver", "stress", "results
 
 
 def zmax_of(b):
-    from bbsolver import BBsolverError, solve_block
+    from tm_markov_engines.bbsolver import BBsolverError, solve_block
     for tol in (None, 0.0):
         try:
             kw = {} if tol is None else dict(drift_tol=tol)

@@ -16,10 +16,10 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "validation", "bbsolver", "fd_oracle"))
 
-import bbsolver                                           # noqa: E402
-from bbsolver import solve_block                         # noqa: E402
+from tm_markov_engines import bbsolver                                           # noqa: E402
+from tm_markov_engines.bbsolver import solve_block                         # noqa: E402
 from fd_oracle import solve_fd                           # noqa: E402
-from markovgen import generator_from_rates                    # noqa: E402
+from tm_markov_engines.markovgen import generator_from_rates                    # noqa: E402
 
 TWO_U = generator_from_rates(np.array([[0, .01], [.1, 0]]))
 TWO_D = generator_from_rates(np.array([[0, .015], [.15, 0]]))

@@ -57,7 +57,7 @@ def get_block(family, ident, blk):
 
 
 def solve(b, **kw):
-    from bbsolver import solve_block
+    from tm_markov_engines.bbsolver import solve_block
     return solve_block(b["mu_u"], b["lam_u"], b["mu_d"], b["lam_d"], b["N"], psi_u=b["psi_u"],
                        psi_d=b["psi_d"], warn=False, **kw)
 

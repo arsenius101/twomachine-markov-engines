@@ -14,7 +14,7 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "validation", "bbsolver", "naive_tg"))
 
-from bbsolver import solve_block          # noqa: E402
+from tm_markov_engines.bbsolver import solve_block          # noqa: E402
 from naive_tg import NaiveError, solve_naive  # noqa: E402
 from test_bbsolver import CASES, tg_case  # noqa: E402
 

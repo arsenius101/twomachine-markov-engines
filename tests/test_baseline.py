@@ -3,9 +3,9 @@ import warnings
 
 import numpy as np
 
-from bbsolver import solve_block
+from tm_markov_engines.bbsolver import solve_block
 from families import make
-import trsolver as tr
+from tm_markov_engines import trsolver as tr
 
 
 def test_tr_one_range_equals_bbsolver_on_regular_blocks():

@@ -28,7 +28,7 @@ for p in (ROOT, os.path.join(ROOT, "validation", "bbsolver"), HERE):
 import numpy as np
 
 import cases
-from bbsolver import solve_block
+from tm_markov_engines.bbsolver import solve_block
 from fd_oracle import solve_fd
 
 QTY = ("PR", "nbar", "p_empty", "p_full")

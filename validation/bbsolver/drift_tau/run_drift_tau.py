@@ -28,9 +28,9 @@ for p in (ROOT, os.path.join(ROOT, "validation", "bbsolver"), os.path.join(ROOT,
 import numpy as np
 
 import cases
-from bbsolver import BBsolverError, solve_block
+from tm_markov_engines.bbsolver import BBsolverError, solve_block
 from run_naive import oracle, random_block
-from markovgen import generator_from_rates
+from tm_markov_engines.markovgen import generator_from_rates
 
 RES = os.path.join(HERE, "results")
 CACHE = os.path.join(RES, "oracle_cache.pkl")

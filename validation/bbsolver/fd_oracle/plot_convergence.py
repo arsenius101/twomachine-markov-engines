@@ -18,7 +18,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from bbsolver import solve_block
+from tm_markov_engines.bbsolver import solve_block
 from fd_oracle import solve_fd
 from run_fd_oracle import blocks
 

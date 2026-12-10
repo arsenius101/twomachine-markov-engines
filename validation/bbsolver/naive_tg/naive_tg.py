@@ -46,7 +46,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from bbsolver import _joint_generator, operation_dependent_psi, time_dependent_psi  # noqa: E402
+from tm_markov_engines.bbsolver import _joint_generator, operation_dependent_psi, time_dependent_psi  # noqa: E402
 
 
 class NaiveError(RuntimeError):

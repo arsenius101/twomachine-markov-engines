@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "validation", "bbsolver", "stress"))
 sys.path.insert(0, os.path.join(ROOT, "validation", "bbsolver", "fd_oracle"))
 
-from bbsolver import BBsolverError, operation_dependent_psi, solve_block  # noqa: E402
+from tm_markov_engines.bbsolver import BBsolverError, operation_dependent_psi, solve_block  # noqa: E402
 from families import FAMILIES, make                                      # noqa: E402
 from fd_oracle import solve_fd                                           # noqa: E402
 

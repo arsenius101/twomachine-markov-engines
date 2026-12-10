@@ -91,7 +91,7 @@ def all_blocks():
 
 def run_one(item):
     from ablate import solve_variant
-    from bbsolver import BBsolverError
+    from tm_markov_engines.bbsolver import BBsolverError
     setname, b, oref, params = item
     kw = dict(psi_u=b["psi_u"], psi_d=b["psi_d"])
     if b.get("psi_u") is None and "operation_dependent" in b:

@@ -11,9 +11,9 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, 'validation', 'bbsolver', 'stress')]
 warnings.simplefilter('ignore')
-import trsolver as tr
+from tm_markov_engines import trsolver as tr
 from families import make
-from bbsolver import solve_block
+from tm_markov_engines.bbsolver import solve_block
 res = {c: {} for c in ("null_mass", "lstsq", "app1_eq", "null")}
 def run(c,model):
     try: return tr.solve_tr(model,warn=False,closure=c)

@@ -6,10 +6,10 @@ import warnings
 import numpy as np
 import pytest
 
-import bbsolver as bb
-import trsolver as tr
+from tm_markov_engines import bbsolver as bb
+from tm_markov_engines import trsolver as tr
 from families import make
-from numerics import conservation_vectors, deflated_modes
+from tm_markov_engines.numerics import conservation_vectors, deflated_modes
 
 
 def _args(b):

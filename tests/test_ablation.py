@@ -16,7 +16,7 @@ from ablate import VariantError, solve_variant  # noqa: E402
 from families import make  # noqa: E402
 
 import cases  # noqa: E402
-from bbsolver import solve_block  # noqa: E402
+from tm_markov_engines.bbsolver import solve_block  # noqa: E402
 
 
 def _args(b):

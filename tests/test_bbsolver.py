@@ -13,11 +13,11 @@ import warnings
 import numpy as np
 import pytest
 
-import bbsolver
-from bbsolver import (BBsolverError, NumericalWarning, operation_dependent_psi,
+from tm_markov_engines import bbsolver
+from tm_markov_engines.bbsolver import (BBsolverError, NumericalWarning, operation_dependent_psi,
                       solve_block, van_loan_integrals)
 from oracle import replicate
-from markovgen import generator_from_rates, stationary_distribution
+from tm_markov_engines.markovgen import generator_from_rates, stationary_distribution
 
 
 class MachineSpec:
@@ -303,8 +303,8 @@ def test_out_of_tolerance_diagnostics_warn_and_never_clip(monkeypatch):
 
 def test_level_crossing_frequencies_close_boundary_balance():
     """hit0/hitN + boundary exchanges = 0 in every boundary state (TG eqs. 28, 41)."""
-    from bbsolver import _joint_generator, operation_dependent_psi
-    from markovgen import generator_from_rates
+    from tm_markov_engines.bbsolver import _joint_generator, operation_dependent_psi
+    from tm_markov_engines.markovgen import generator_from_rates
     rng = np.random.default_rng(5)
     for _ in range(5):
         Iu, Id = 3, 2

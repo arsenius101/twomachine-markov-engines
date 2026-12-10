@@ -32,8 +32,8 @@ import scipy  # noqa: E402
 
 import cases  # noqa: E402
 import families  # noqa: E402
-from bbsolver import NumericalWarning, solve_block  # noqa: E402
-from markovgen import generator_from_rates  # noqa: E402
+from tm_markov_engines.bbsolver import NumericalWarning, solve_block  # noqa: E402
+from tm_markov_engines.markovgen import generator_from_rates  # noqa: E402
 
 RES = os.path.join(HERE, "results")
 

@@ -12,7 +12,7 @@ if ROOT not in sys.path:
 
 import numpy as np
 
-from markovgen import generator_from_rates
+from tm_markov_engines.markovgen import generator_from_rates
 
 
 # --- TG building blocks ---------------------------------------------------------------------

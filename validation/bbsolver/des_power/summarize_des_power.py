@@ -28,7 +28,7 @@ import numpy as np  # noqa: E402
 from scipy import stats  # noqa: E402
 from scipy.optimize import brentq  # noqa: E402
 
-from bbsolver import solve_block  # noqa: E402
+from tm_markov_engines.bbsolver import solve_block  # noqa: E402
 from run_des_power import OUT, RUNS, distinct_blocks  # noqa: E402
 
 

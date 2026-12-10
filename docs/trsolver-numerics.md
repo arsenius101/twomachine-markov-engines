@@ -1,8 +1,8 @@
 # trsolver: numerics for the Tolio–Ratti threshold model
 
-Status: 2026-12-08. Scope: `trsolver.py`, the two-machine line with generalised thresholds of Tolio & Ratti (2018,
+Status: 2026-12-08. Scope: `tm_markov_engines/trsolver.py`, the two-machine line with generalised thresholds of Tolio & Ratti (2018,
 "TR", IJPR, doi 10.1080/00207543.2017.1420922). The document covers the solver in its first version and the
-numerics carried over from `bbsolver.py`. Tests: `tests/test_tr.py`. Closure comparison:
+numerics carried over from `tm_markov_engines/bbsolver.py`. Tests: `tests/test_tr.py`. Closure comparison:
 `validation/closure_comparison.py` (output in `validation/closure_comparison.txt`).
 
 **Validation status.** The results below rest on exact references:
@@ -15,7 +15,7 @@ done (Sec. 5). Independent validation is welcome.
 
 ## 1. Starting point
 
-The first version of `trsolver.py` (first commit of this repository) already used, inside each range, the
+The first version of `tm_markov_engines/trsolver.py` (first commit of this repository) already used, inside each range, the
 interior numerics of `bbsolver`:
 - ordered Schur + Sylvester;
 - dichotomic form;

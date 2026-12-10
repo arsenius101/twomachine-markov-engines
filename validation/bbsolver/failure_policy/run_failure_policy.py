@@ -27,7 +27,7 @@ for p in (ROOT, os.path.join(ROOT, "validation", "bbsolver"), os.path.join(ROOT,
 
 import numpy as np
 
-from bbsolver import BBsolverError, solve_block
+from tm_markov_engines.bbsolver import BBsolverError, solve_block
 from families import make
 from run_drift_tau import drift_blocks
 

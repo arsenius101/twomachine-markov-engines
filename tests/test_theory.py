@@ -17,7 +17,7 @@ for p in (ROOT, os.path.join(ROOT, "validation", "bbsolver", "stress"), os.path.
     if p not in sys.path:
         sys.path.insert(0, p)
 
-import bbsolver as bb  # noqa: E402
+from tm_markov_engines import bbsolver as bb  # noqa: E402
 from families import make  # noqa: E402
 
 CASES = [("dense", 3), ("dense", 11), ("erlang", 2), ("erlang", 9), ("zheavy", 5), ("identical", 4), ("identical", 373)]
