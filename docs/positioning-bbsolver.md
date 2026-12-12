@@ -14,8 +14,8 @@ exponentials of stable matrices are evaluated, was published for Markov fluid qu
 and block-diagonalising with a Sylvester equation, with boundary generators allowed to differ from the
 interior one and zero-drift states eliminated algebraically, was published by
 [Kankaya 2008](https://doi.org/10.1080/15326340802232285) for fluid queues with several thresholds. That is
-the structure of bbsolver. What the manufacturing literature on the Tan and Gershwin model does not
-contain, and what the queueing literature excludes by assumption, is the case of **zero mean drift**
+the structure of bbsolver. What we did not find in the manufacturing papers on the Tan and Gershwin model
+that we read, and what the queueing papers we read exclude by assumption, is the case of **zero mean drift**
 (balanced capacities, identical machines), where Λ has a double zero eigenvalue and is defective; bbsolver
 handles it, and the literal-TG and failure-policy studies quantify it.
 
@@ -29,7 +29,8 @@ paper writes the interior density as e^{Λx}w and gives the closure equations, b
 e^{ΛN} or the integrals are evaluated, of numerical stability, or of the equal-rate case beyond "the
 submatrices can be written similarly"; its author manuscript keeps the equation numbers of the working paper
 ORC-381-07 (eqs. 11, 25, 38, 44, 46, 47, 48), so the references in `tm_markov_engines/bbsolver.py` (and in `pseudo.py` of
-[decomposition-flowlines](https://github.com/arsenius101/decomposition-flowlines)) hold for the published version. One misprint: the full-buffer rate ψ^u is written with λ^d where λ^u is meant; bbsolver
+[decomposition-flowlines](https://github.com/arsenius101/decomposition-flowlines)) hold for the published version. One apparent misprint (to be checked against the published version of Tan 2009
+before it is stated elsewhere): the full-buffer rate ψ^u is written with λ^d where λ^u seems to be meant; bbsolver
 uses λ^u.
 
 [Tolio 2018](https://doi.org/10.1080/00207543.2017.1420922) generalise the block to buffer ranges separated
@@ -95,12 +96,12 @@ finite buffers with boundary-dependent rates was not checked.
 | ordered Schur + Sylvester block-diagonalisation | Kankaya 2008 | none as a method; cite it |
 | boundary-dependent rates (operation-dependent ψ) | Tan 2009; boundary generators in Kankaya 2008 | none |
 | zero-drift states eliminated algebraically | Tan 2009; Kankaya 2008 | none |
-| **defective Λ: zero mean drift (identical or balanced machines) and repeated phase rates (Erlang)** | excluded by Kankaya 2008 (A6) and not studied by Akar 2004; Tolio 2018 requires independent eigenvectors; not discussed by Tan 2009 | solved and verified (the literal-TG study, the stress benchmark, ablation): the eigenvector variant fails on 30 % of Erlang blocks, bbsolver on none; identical machines n̄ = N/2 within 3.7·10⁻⁹ N after the exact-deflation fix |
-| exact deflation of the zero eigenvalue of flow conservation (left null vector u = μu − μd, pivoted Gauss transform) | published for the finite-buffer pencil by Akar 2004 (App. B, orthogonal transforms, m ≠ 0 assumed); shift technique for the critical case in the Riccati / QBD literature (Guo 2007; Bini 2006; He 2002); not found in the manufacturing literature | transfer to the TG block; the grading-preserving (Gauss) variant is specific to the D⁻¹ formulation; see `docs/bbsolver-theory.md` §6 |
-| Van Loan integrals for singular / defective blocks | Van Loan 1978 (method); not found used in this setting | shown necessary by the ablation: the A⁻¹ closed forms are undefined on all 400 identical-machine blocks |
+| **defective Λ: zero mean drift (identical or balanced machines) and repeated phase rates (Erlang)** | excluded by Kankaya 2008 (A6) and not studied by Akar 2004; Tolio 2018 requires independent eigenvectors; not discussed by Tan 2009 (in the versions read in full, see Coverage) | solved and verified (the literal-TG study, the stress benchmark, ablation): the eigenvector variant fails on 30 % of Erlang blocks, bbsolver on none; identical machines n̄ = N/2 within 3.7·10⁻⁹ N after the exact-deflation fix |
+| exact deflation of the zero eigenvalue of flow conservation (left null vector u = μu − μd, pivoted Gauss transform) | published for the finite-buffer pencil by Akar 2004 (App. B, orthogonal transforms, m ≠ 0 assumed); shift technique for the critical case in the Riccati / QBD literature (Guo 2007; Bini 2006; He 2002); not found in the manufacturing papers we searched (see Coverage; an absence of results, not a proof) | transfer to the TG block; the grading-preserving (Gauss) variant is specific to the D⁻¹ formulation; see `docs/bbsolver-theory.md` §6 |
+| Van Loan integrals for singular / defective blocks | Van Loan 1978 (method); not found used in this setting in the papers we searched | shown necessary by the ablation: the A⁻¹ closed forms are undefined on all 400 identical-machine blocks |
 | least-squares closure on all boundary rows, columns equilibrated | ours (inference) | an implementation choice; after the exact-deflation fix it agrees with TG's square closure on every set (ablation) |
-| nearly-zero drifts: threshold with a measured two-branch error, requalification (a per-state threshold was tested and dropped) | not found | the analysis is new to our knowledge (the heuristics study, failure-policy study) |
-| verification: deterministic oracle, literal baseline, 12 326-block stress test incl. decomposition blocks, failure policy | the queueing papers verify by residuals or simulation on a few cases | the evidence is far broader than in the cited papers |
+| nearly-zero drifts: threshold with a measured two-branch error, requalification (a per-state threshold was tested and dropped) | not found in the papers we searched | the analysis appears new to us (the heuristics study, failure-policy study); not established beyond our search |
+| verification: deterministic oracle, literal baseline, 12 326-block stress test incl. decomposition blocks, failure policy | the queueing papers read in full verify by residuals or simulation on a few cases | the evidence here covers more cases than the verification reported in those papers; no claim about the papers we did not read in full |
 | open, tested implementation for the manufacturing model | Kankaya–Akar MATLAB programs (telecom model); none found for the Tan–Gershwin model | this repository: an open reference implementation for the TG model |
 
 ## Consequences for the documentation and the paper
@@ -109,13 +110,13 @@ finite buffers with boundary-dependent rates was not checked.
   Schur–Sylvester engine, and present bbsolver as their application to the Tan–Gershwin model, extended to zero
   mean drift (as the root README, the theory note and the ablation README do).
 - A methods paper cannot rest on the reformulation. What can carry one: the zero-mean-drift case (common in
-  manufacturing, excluded elsewhere), the treatment of nearly balanced capacities, and the verification
+  manufacturing; excluded by the queueing papers we read), the treatment of nearly balanced capacities, and the verification
   methodology. The ablation therefore includes a Kankaya–Akar-style variant (Schur + Sylvester,
   closed-form integrals) and a Tolio–Ratti-style variant (eigenvectors with per-mode scaling), to show
   exactly which ingredient handles the zero-mean-drift case (`validation/bbsolver/ablation`): the Schur
   basis and the Van Loan integrals carry the defective case; the ablation also exposed an inaccurate zero
   eigenvalue of flow conservation, repaired by an exact deflation (exact-deflation fix).
-- Bridging the two communities is itself useful: the manufacturing papers do not cite the queueing results.
+- Bridging the two communities may be useful: the manufacturing papers we read (e.g. Tolio 2018) do not cite the queueing results; this was not checked for the other manufacturing papers.
 
 ## Coverage
 
